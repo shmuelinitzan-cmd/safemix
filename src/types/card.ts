@@ -43,32 +43,49 @@ export interface Structure {
 }
 
 export const FIELD_KEYS = [
-  'name', 'formula', 'mw',
-  'bp', 'mp', 'density', 'vapor_pressure',
+  'name',
+  'formula',
+  'mw',
+  'bp',
+  'mp',
+  'density',
+  'vapor_pressure',
   'waste_container',
-  'nfpa_fire', 'nfpa_health', 'nfpa_reactivity', 'nfpa_special',
+  'nfpa_fire',
+  'nfpa_health',
+  'nfpa_reactivity',
+  'nfpa_special',
   // GHS hazard statements; shown in the NFPA columns only when there is no NFPA rating.
   'ghs',
-  'exp_eyes', 'exp_skin', 'exp_inhalation', 'exp_ingestion',
+  'exp_eyes',
+  'exp_skin',
+  'exp_inhalation',
+  'exp_ingestion',
 ] as const
 export type FieldKey = (typeof FIELD_KEYS)[number]
 
 export const FIELD_LABELS: Record<FieldKey, string> = {
-  name: 'Chemical name', formula: 'Formula', mw: 'MW (g/mol)',
-  bp: 'Boiling point (°C)', mp: 'Melting point (°C)', density: 'Density (g/mL)',
+  name: 'Chemical name',
+  formula: 'Formula',
+  mw: 'MW (g/mol)',
+  bp: 'Boiling point (°C)',
+  mp: 'Melting point (°C)',
+  density: 'Density (g/mL)',
   vapor_pressure: 'Vapour pressure (mmHg)',
   waste_container: 'Waste container',
-  nfpa_fire: 'NFPA 704 Fire', nfpa_health: 'NFPA 704 Health',
-  nfpa_reactivity: 'NFPA 704 Reactivity', nfpa_special: 'NFPA 704 Special',
+  nfpa_fire: 'NFPA 704 Fire',
+  nfpa_health: 'NFPA 704 Health',
+  nfpa_reactivity: 'NFPA 704 Reactivity',
+  nfpa_special: 'NFPA 704 Special',
   ghs: 'GHS hazards',
-  exp_eyes: 'Exposure: eyes', exp_skin: 'Exposure: skin',
-  exp_inhalation: 'Exposure: inhalation', exp_ingestion: 'Exposure: ingestion',
+  exp_eyes: 'Exposure: eyes',
+  exp_skin: 'Exposure: skin',
+  exp_inhalation: 'Exposure: inhalation',
+  exp_ingestion: 'Exposure: ingestion',
 }
 
 // The five waste categories. SPEC: these names must match the lab's own list.
-export const WASTE_CATEGORIES = [
-  'inorganic', 'acidic inorganic', 'basic', 'organic', 'halogenated organic',
-] as const
+export const WASTE_CATEGORIES = ['inorganic', 'acidic inorganic', 'basic', 'organic', 'halogenated organic'] as const
 export type WasteCategory = (typeof WASTE_CATEGORIES)[number]
 
 export interface ChemicalCard {

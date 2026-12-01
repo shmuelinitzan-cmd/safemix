@@ -9,8 +9,12 @@ import { fetchCid, fetchRecord, parseRecord, type PubChemResult } from './pubche
 // What each saved record yields: the live record must still yield at least these fields.
 const saved = import.meta.glob<{ Record: unknown }>('./__fixtures__/*.json', { import: 'default', eager: true })
 const CHEMICALS = [
-  ['acetone', 'acetone'], ['ethanol', 'ethanol'], ['glacial acetic acid', 'acetic-acid'],
-  ['sodium hydroxide', 'sodium-hydroxide'], ['hydrogen peroxide', 'hydrogen-peroxide'], ['iodoform', 'iodoform'],
+  ['acetone', 'acetone'],
+  ['ethanol', 'ethanol'],
+  ['glacial acetic acid', 'acetic-acid'],
+  ['sodium hydroxide', 'sodium-hydroxide'],
+  ['hydrogen peroxide', 'hydrogen-peroxide'],
+  ['iodoform', 'iodoform'],
 ]
 
 async function request<T>(what: string, run: () => Promise<T>): Promise<T> {
@@ -19,7 +23,8 @@ async function request<T>(what: string, run: () => Promise<T>): Promise<T> {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     // a failed connection, an HTTP error status, or a reply that is not JSON (e.g. a "busy" page)
-    const network = error instanceof TypeError || error instanceof SyntaxError || /\(HTTP \d+\)|HTTP \d+\./.test(message)
+    const network =
+      error instanceof TypeError || error instanceof SyntaxError || /\(HTTP \d+\)|HTTP \d+\./.test(message)
     throw new Error(`${network ? 'NETWORK' : 'FORMAT'}: ${what} failed: ${message}`)
   }
 }
@@ -45,11 +50,15 @@ describe.each(CHEMICALS)('live PubChem: %s', (query, file) => {
   it('every value cites PubChem (the waste suggestion cites the app rule)', () => {
     for (const [key, f] of Object.entries(live.fields)) {
       expect(f!.source, key).toBe(key === 'waste_container' ? 'app' : 'pubchem')
-      expect(f!.source_url, key).toMatch(key === 'waste_container' ? /^https:\/\// : /^https:\/\/pubchem\.ncbi\.nlm\.nih\.gov\//)
+      expect(f!.source_url, key).toMatch(
+        key === 'waste_container' ? /^https:\/\// : /^https:\/\/pubchem\.ncbi\.nlm\.nih\.gov\//,
+      )
     }
   })
   it('no NFPA entry or GHS line has become unreadable', () => {
-    const unread = Object.entries(live.fields).filter(([, f]) => f!.unverified || f!.note?.includes('could not read')).map(([k]) => k)
+    const unread = Object.entries(live.fields)
+      .filter(([, f]) => f!.unverified || f!.note?.includes('could not read'))
+      .map(([k]) => k)
     expect(unread, 'FORMAT: entries SafeMix could not read').toEqual([])
   })
 })

@@ -1,0 +1,12 @@
+# Generated files
+dist/
+package-lock.json
+.playwright-mcp/
+
+# Chemical data saved from PubChem: keep byte-for-byte as saved, for auditing
+src/lib/__fixtures__/
+src/data/demo-cards.json
+review/demo-snapshot.json
+
+# Docs are not formatted; only code
+*.md

@@ -1,0 +1,5 @@
+# Commits that only reformat code. GitHub and `git blame` skip them
+# when showing who last changed a line.
+
+# Format code with Prettier (no behaviour change)
+b29d42206c3a7a97b336b7734bcab327ba1ab0da

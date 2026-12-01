@@ -4,7 +4,7 @@
 // "ICSCs" is shown as "ICSC". Names without one are listed here; anything else is shown in full.
 const KNOWN: Record<string, string> = {
   'CAMEO Chemicals': 'CAMEO',
-  'PubChem': 'PubChem',
+  PubChem: 'PubChem',
   'PubChem record title': 'PubChem',
 }
 

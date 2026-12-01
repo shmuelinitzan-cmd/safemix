@@ -32,7 +32,12 @@ export async function seedDemo(target: SafeMixDB = db, cards: ChemicalCard[] = d
 async function markStoredDemoCards(target: SafeMixDB, cards: ChemicalCard[]) {
   for (const demo of cards) {
     if (!demo.not_verified) continue
-    await target.cards.where('id').equals(demo.id).modify((c) => { c.not_verified = demo.not_verified })
+    await target.cards
+      .where('id')
+      .equals(demo.id)
+      .modify((c) => {
+        c.not_verified = demo.not_verified
+      })
   }
   await addStoredDemoGhs(target, cards)
 }
@@ -47,9 +52,12 @@ async function addStoredDemoGhs(target: SafeMixDB, cards: ChemicalCard[]) {
   for (const demo of cards) {
     const ghs = demo.fields.ghs
     if (!ghs) continue
-    await target.cards.where('id').equals(demo.id).modify((c) => {
-      if (!c.fields.ghs) c.fields.ghs = { ...ghs, status: 'pending' }
-    })
+    await target.cards
+      .where('id')
+      .equals(demo.id)
+      .modify((c) => {
+        if (!c.fields.ghs) c.fields.ghs = { ...ghs, status: 'pending' }
+      })
   }
   await target.meta.put({ key: DEMO_GHS_KEY, value: new Date().toISOString() })
 }

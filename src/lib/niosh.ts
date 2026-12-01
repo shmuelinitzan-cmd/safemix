@@ -11,7 +11,10 @@ export function htmlToText(html: string): string {
     .replace(/<[^>]*>/g, '')
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
     .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? m)
-    .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n')
+    .split('\n')
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n')
 }
 
 export async function fetchNpgIndex(): Promise<string> {
@@ -26,8 +29,9 @@ export function findPageId(indexHtml: string, cas: string): string | undefined {
 
 // Text of one titled card on the page, e.g. "Symptoms" or "Exposure Routes".
 export function cardText(html: string, title: string): string | undefined {
-  const re = /<div class="card-title h6">\s*([\s\S]*?)\s*<\/div>\s*<div class="card-body">([\s\S]*?)<\/div>\s*(?:<\/div>|<div class="card-text">)/g
-  for (let m; (m = re.exec(html)); ) if (htmlToText(m[1]) === title) return htmlToText(m[2])
+  const re =
+    /<div class="card-title h6">\s*([\s\S]*?)\s*<\/div>\s*<div class="card-body">([\s\S]*?)<\/div>\s*(?:<\/div>|<div class="card-text">)/g
+  for (let m; (m = re.exec(html));) if (htmlToText(m[1]) === title) return htmlToText(m[2])
 }
 
 export interface NioshExposure {

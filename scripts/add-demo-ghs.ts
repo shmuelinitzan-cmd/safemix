@@ -18,7 +18,8 @@ for (const card of cards) {
   const retrieved = /^Retrieved: (\d{4}-\d{2}-\d{2})$/m.exec(note)?.[1]
   if (!retrieved) throw new Error(`No retrieval date in ${name}.source.txt`)
   const record = JSON.parse(readFileSync(`src/lib/__fixtures__/${name}.json`, 'utf8')).Record
-  if (record.RecordNumber !== card.pubchem_cid) throw new Error(`${name}: CID ${record.RecordNumber} is not the card's ${card.pubchem_cid}`)
+  if (record.RecordNumber !== card.pubchem_cid)
+    throw new Error(`${name}: CID ${record.RecordNumber} is not the card's ${card.pubchem_cid}`)
   const ghs = parseRecord(record, retrieved).fields.ghs
   const fields: ChemicalCard['fields'] = {}
   for (const k of FIELD_KEYS) {

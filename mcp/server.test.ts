@@ -13,7 +13,8 @@ const acetone = readFileSync(new URL('../src/lib/__fixtures__/acetone.json', imp
 function fakePubChem(cidStatus = 200) {
   const mock = vi.fn(async (url: string | URL | Request) => {
     const u = String(url)
-    if (u.includes('/cids/JSON')) return new Response(JSON.stringify({ IdentifierList: { CID: [180] } }), { status: cidStatus })
+    if (u.includes('/cids/JSON'))
+      return new Response(JSON.stringify({ IdentifierList: { CID: [180] } }), { status: cidStatus })
     if (u.includes('/pug_view/')) return new Response(acetone)
     throw new Error(`unexpected request: ${u}`)
   })
@@ -62,7 +63,9 @@ describe('MCP server', () => {
   it('an empty name is rejected before anything is looked up', async () => {
     const mock = fakePubChem()
     const client = await connect()
-    const res = await client.callTool({ name: 'lookup_chemical', arguments: { name: '   ' } }).catch(() => ({ isError: true }))
+    const res = await client
+      .callTool({ name: 'lookup_chemical', arguments: { name: '   ' } })
+      .catch(() => ({ isError: true }))
     expect(res.isError).toBe(true)
     expect(mock).not.toHaveBeenCalled()
   })
