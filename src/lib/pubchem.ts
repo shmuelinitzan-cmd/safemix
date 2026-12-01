@@ -25,18 +25,52 @@ const text = (info: Json): string | undefined => {
   return s?.trim() ? s : undefined
 }
 
+// Two kinds of failure must never be confused (GitHub issue #3):
+//  - not found: PubChem answered and has no compound by that name (HTTP 404, or an empty list);
+//  - unavailable: PubChem could not be reached, answered with another error, or sent something
+//    that is not JSON. Then nothing is known about the chemical.
+export class PubChemNotFoundError extends Error {
+  name = 'PubChemNotFoundError'
+}
+export class PubChemUnavailableError extends Error {
+  name = 'PubChemUnavailableError'
+}
+
+async function get(url: string): Promise<Response> {
+  try {
+    return await fetch(url)
+  } catch (e) {
+    throw new PubChemUnavailableError(`PubChem could not be reached (${(e as Error).message}). Try again later.`)
+  }
+}
+async function readJson(res: Response): Promise<Json> {
+  try {
+    return await res.json()
+  } catch {
+    throw new PubChemUnavailableError('PubChem sent an answer that could not be read. Try again later.')
+  }
+}
+
+// All CIDs PubChem lists for the name, in PubChem's order.
+export async function fetchCids(nameOrCas: string): Promise<number[]> {
+  const res = await get(`${PUG}/compound/name/${encodeURIComponent(nameOrCas.trim())}/cids/JSON`)
+  if (res.status === 404) throw new PubChemNotFoundError(`PubChem could not find "${nameOrCas}" (HTTP 404).`)
+  if (!res.ok) throw new PubChemUnavailableError(`PubChem is unavailable right now (HTTP ${res.status}). Try again later.`)
+  const list: unknown = (await readJson(res))?.IdentifierList?.CID
+  const cids = Array.isArray(list) ? list.filter((c): c is number => typeof c === 'number' && c > 0) : []
+  if (!cids.length) throw new PubChemNotFoundError(`PubChem returned no compound for "${nameOrCas}".`)
+  return cids
+}
+
+// The app uses the first match (GitHub issue #6 records this).
 export async function fetchCid(nameOrCas: string): Promise<number> {
-  const res = await fetch(`${PUG}/compound/name/${encodeURIComponent(nameOrCas.trim())}/cids/JSON`)
-  if (!res.ok) throw new Error(`PubChem could not find "${nameOrCas}" (HTTP ${res.status}).`)
-  const cid = (await res.json())?.IdentifierList?.CID?.[0]
-  if (!cid) throw new Error(`PubChem returned no compound for "${nameOrCas}".`)
-  return cid
+  return (await fetchCids(nameOrCas))[0]
 }
 
 export async function fetchRecord(cid: number): Promise<Json> {
-  const res = await fetch(`${PUG_VIEW}/data/compound/${cid}/JSON`)
-  if (!res.ok) throw new Error(`PubChem record ${cid} failed (HTTP ${res.status}).`)
-  const record = (await res.json())?.Record
+  const res = await get(`${PUG_VIEW}/data/compound/${cid}/JSON`)
+  if (!res.ok) throw new PubChemUnavailableError(`PubChem record ${cid} failed (HTTP ${res.status}).`)
+  const record = (await readJson(res))?.Record
   // Without its number and title there is nothing to make a card from.
   if (!record?.RecordNumber || !String(record.RecordTitle ?? '').trim()) throw new Error(`PubChem returned an empty or incomplete record for CID ${cid}.`)
   return record
@@ -234,9 +268,13 @@ function ghsRoute(record: Json, cid: number, key: keyof typeof GHS_ROUTES, date:
   return f
 }
 
-// All kept GHS statements in one value, for the NFPA columns when there is no NFPA rating.
 // The signal word is the strongest one among the KEPT statements ("Danger" over "Warning"),
 // not PubChem's overall "Signal" line, which also counts minority notifications.
+export function ghsSignal(statements: GhsStatement[]): 'Danger' | 'Warning' | undefined {
+  return statements.some((s) => s.signal === 'Danger') ? 'Danger' : statements.some((s) => s.signal === 'Warning') ? 'Warning' : undefined
+}
+
+// All kept GHS statements in one value, for the NFPA columns when there is no NFPA rating.
 // GHS is never turned into NFPA numbers: the two systems rate hazards differently.
 function ghsSummary(record: Json, cid: number, date: string): Field | undefined {
   const g = ghsStatements(record)
@@ -249,7 +287,7 @@ function ghsSummary(record: Json, cid: number, date: string): Field | undefined 
     f.note = `No hazard statement in the ${sourceName(record, g.info) ?? 'unnamed source'} entry. PubChem's text: ${quoted}`
     return f
   }
-  const signal = g.statements.some((s) => s.signal === 'Danger') ? 'Danger' : g.statements.some((s) => s.signal === 'Warning') ? 'Warning' : undefined
+  const signal = ghsSignal(g.statements)
   const list = [...new Set(g.statements.map((s) => s.text))].join(' · ')
   const f = makeField(record, cid, 'GHS Classification', g.info, signal ? `${signal}: ${list}` : list, date)
   f.condition = undefined

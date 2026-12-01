@@ -1,6 +1,6 @@
 # SafeMix – Progress
 
-Last updated: 2026-11-26
+Last updated: 2026-12-01
 
 **Current phase:** piloting SafeMix on real lab experiments.
 
@@ -83,6 +83,14 @@ Last updated: 2026-11-26
   - Checked with the 15 lab records saved on 2026-11-27: 28 card codes all in the PDF table pages, none missing from the CSV; screen checked in headless Chrome (desktop and 390 px).
   - Limit: only the summary stored on the card can be printed. The 5 demo cards store none, so their rows are unchanged; the same goes for any saved card without one. Hazards in other GHS entries of a record are still not shown (issue #13).
   - README screenshots show the earlier layout (not retaken).
+
+- **Browser check, 5 chemicals (2026-12-01).** Experiment table with salicylic acid, acetic anhydride, sulfuric acid, 4-aminophenol and dichloromethane, checked with Playwright. GHS lines (H351, H341) appear under the NFPA ratings. Findings filed as issues #19–#23 (relative density in the g/mL column; vapour pressure only from the first PubChem entry, a bug; reduced-pressure BP; crowded BP cell; table wider than the window), with comments on #1 and #11. `.playwright-mcp/` is git-ignored (PR #18, merged).
+- **MCP server (2026-12-01, branch `mcp-server`, not pushed).** Approved by Nitzan; not a SPEC build phase.
+  - `mcp/` holds one tool, `lookup_chemical(name)`. It reuses the app's lookup, card, table and provenance code (no parsing of its own). It returns the card's values with source, date and "Not verified" as the app shows them, plus the GHS signal word and H-codes. Flash point is not a card field and is listed as such.
+  - Issue #3 fixed in `src/lib/pubchem.ts`: "not found" only for a 404 or an empty match list. Other HTTP errors, no connection or an unreadable answer mean "PubChem unavailable". Issue #6: the first match is still used; the tool says how many matches there were (the app is unchanged).
+  - Registered with `claude mcp add --scope local` (this folder only, checked).
+  - 557 tests pass, 5 expected fail (bugs 4, 5, 10, 11; bug 7 = issue #3, whose test now passes). Lint and build pass. Live acetone lookup through the server checked on 2026-12-01.
+  - Open GitHub issues: #3 is fixed on this branch, not merged.
 
 ## Next steps (pilot phase)
 1. **Try SafeMix on more real experiments** (Nitzan's choice of experiments, before any LinkedIn post; the post waits until then).
