@@ -18,6 +18,49 @@ describe('storage', () => {
   })
 })
 
+describe('GHS line on demo cards stored before 2026-12-01', () => {
+  const cards = demo as unknown as ChemicalCard[]
+  const withoutGhs = (c: ChemicalCard): ChemicalCard => {
+    const { ghs: _ghs, ...fields } = c.fields
+    return { ...c, fields }
+  }
+  // A browser that loaded the demo cards before they had GHS: old cards stored, no marker yet.
+  async function oldBrowser(name: string, stored = cards.map(withoutGhs)) {
+    const d = new SafeMixDB(name)
+    await d.cards.bulkPut(stored)
+    await d.meta.put({ key: 'demo_seeded', value: '2026-11-20T00:00:00.000Z' })
+    return d
+  }
+  it('every demo card has a GHS line to add', () => expect(cards.every((c) => c.fields.ghs)).toBe(true))
+  it('adds the GHS line, pending, and changes nothing else', async () => {
+    const d = await oldBrowser('test-ghs-add')
+    expect(await seedDemo(d)).toBe(false)
+    for (const c of cards) {
+      const stored = (await d.cards.get(c.id))!
+      expect(stored.fields.ghs).toEqual({ ...c.fields.ghs, status: 'pending' })
+      expect(withoutGhs(stored)).toEqual(withoutGhs(c))
+    }
+  })
+  it('leaves a stored GHS line as it is', async () => {
+    const own = { ...cards[0].fields.ghs!, value: 'TEST', status: 'approved' as const }
+    const d = await oldBrowser('test-ghs-keep', cards.map((c, i) => (i === 0 ? { ...c, fields: { ...c.fields, ghs: own } } : withoutGhs(c))))
+    await seedDemo(d)
+    expect((await d.cards.get(cards[0].id))!.fields.ghs).toEqual(own)
+  })
+  it('adds it only once: a GHS line removed later stays removed', async () => {
+    const d = await oldBrowser('test-ghs-once')
+    await seedDemo(d)
+    await d.cards.update(cards[0].id, withoutGhs((await d.cards.get(cards[0].id))!))
+    await seedDemo(d)
+    expect((await d.cards.get(cards[0].id))!.fields.ghs).toBeUndefined()
+  })
+  it('does not bring back a deleted card', async () => {
+    const d = await oldBrowser('test-ghs-deleted', cards.slice(1).map(withoutGhs))
+    await seedDemo(d)
+    expect(await d.cards.get(cards[0].id)).toBeUndefined()
+  })
+})
+
 describe('"not verified" mark', () => {
   const cards = demo as unknown as ChemicalCard[]
   const peroxide = cards.find((c) => c.cas?.value === '7722-84-1')!

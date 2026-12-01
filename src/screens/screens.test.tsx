@@ -99,8 +99,11 @@ describe('library screen', () => {
 describe('experiment screen', () => {
   const exp: Experiment = { id: 'exp-1', name: 'Titration lab', card_ids: ['cas-64-19-7', 'cas-1310-73-2'], created_at: '2026-11-11', updated_at: '2026-11-11' }
   const html = renderToStaticMarkup(<ExperimentScreen experiment={exp} saved library={cards} onSave={noop} onDelete={noop} onBack={() => {}} />)
-  it('shows one row per chosen chemical, in the chosen order', () => {
-    expect(html.match(/<tbody>[\s\S]*<\/tbody>/)![0].match(/<tr /g)).toHaveLength(2)
+  it('shows one row per chosen chemical, in the chosen order, each with its GHS line', () => {
+    const body = html.match(/<tbody>[\s\S]*<\/tbody>/)![0]
+    // Both demo cards have NFPA ratings and a GHS summary: a row, plus the GHS line under the NFPA columns.
+    expect(body.match(/<tr /g)).toHaveLength(4)
+    expect(body.match(/>GHS Danger: H/g)).toHaveLength(2)
     expect(html.indexOf('Acetic acid (glacial)')).toBeLessThan(html.indexOf('Sodium Hydroxide', html.indexOf('<tbody>')))
   })
   it('uses the lab form columns', () => {

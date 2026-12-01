@@ -81,7 +81,7 @@ Last updated: 2026-12-01
 - **GHS in the printed table (2026-11-27, PR #16, merged 2026-11-27).** Closes this project phase.
   - Every card with a GHS summary now shows it in the experiment table, CSV and PDF main table; with NFPA data, on a second line under the ratings (e.g. H351 on dichloromethane, H341 on 4-aminophenol). SPEC and README text updated.
   - Checked with the 15 lab records saved on 2026-11-27: 28 card codes all in the PDF table pages, none missing from the CSV; screen checked in headless Chrome (desktop and 390 px).
-  - Limit: only the summary stored on the card can be printed. The 5 demo cards store none, so their rows are unchanged; the same goes for any saved card without one. Hazards in other GHS entries of a record are still not shown (issue #13).
+  - Limit: only the summary stored on the card can be printed; a saved card without one shows none. Hazards in other GHS entries of a record are still not shown (issue #13). (The 5 demo cards had none until 2026-12-01, see below.)
   - README screenshots show the earlier layout (not retaken).
 
 - **Browser check, 5 chemicals (2026-12-01).** Experiment table with salicylic acid, acetic anhydride, sulfuric acid, 4-aminophenol and dichloromethane, checked with Playwright. GHS lines (H351, H341) appear under the NFPA ratings. Findings filed as issues #19–#23 (relative density in the g/mL column; vapour pressure only from the first PubChem entry, a bug; reduced-pressure BP; crowded BP cell; table wider than the window), with comments on #1 and #11. `.playwright-mcp/` is git-ignored (PR #18, merged 2026-12-01).
@@ -91,6 +91,12 @@ Last updated: 2026-12-01
   - Registered with `claude mcp add --scope local` (this folder only, checked).
   - 557 tests pass, 5 expected fail (bugs 4, 5, 10, 11; bug 7 = issue #3, whose test now passes). Lint and build pass. Live acetone lookup through the server checked on 2026-12-01.
   - Issue #3 is fixed and closed (merged with PR #24).
+- **Data audit fixes (2026-12-01, branch `progress-and-data-auditor`, not pushed).** From the data-auditor's whole-repo audit.
+  - Finding 1: the 5 demo cards now carry their GHS summary, made by the app's parser from the saved records in `src/lib/__fixtures__/` (`scripts/add-demo-ghs.ts`, nothing typed by hand). Retrieval date 2026-11-27 (the records' date); status "pending" until Nitzan approves it in the app. `src/data/demo-cards.test.ts` checks that every value a demo card stores equals the parser output for its record (hand corrections excepted, with PubChem's value kept) and that no parsed value is missing from the card.
+  - Browsers that loaded the demo cards earlier get the GHS line added once, on next load (`src/lib/db.ts`): only to a stored demo card with none, as "pending", nothing else changed. A GHS line removed later stays removed; deleted cards are not brought back.
+  - Finding 4: `src/lib/ghs.test.ts` keeps real and made-up data apart. The iodoform record there holds only iodoform's whole ECHA and NITE-CMC entries, word for word (a test checks them against `iodoform.json`); every other line is labelled MADE-UP and sits in a made-up test chemical.
+  - Issues: #25 and #26 (medium findings 2 and 3), #27 (checklist of the low findings). #17: first half fixed here (screenshots still old).
+  - 585 tests pass, 5 expected fail (unchanged). Lint and build pass.
 
 ## Next steps (pilot phase)
 1. **Try SafeMix on more real experiments** (Nitzan's choice of experiments, before any LinkedIn post; the post waits until then).

@@ -34,6 +34,24 @@ async function markStoredDemoCards(target: SafeMixDB, cards: ChemicalCard[]) {
     if (!demo.not_verified) continue
     await target.cards.where('id').equals(demo.id).modify((c) => { c.not_verified = demo.not_verified })
   }
+  await addStoredDemoGhs(target, cards)
+}
+
+// The demo cards had no GHS hazards before 2026-12-01. Browsers that loaded them earlier get the
+// GHS line added, once: only to a stored demo card that has none, as "pending" (to be approved
+// on the card), with nothing else changed. Done once, so a GHS line the user removes later stays
+// removed. Deleted cards are not brought back.
+const DEMO_GHS_KEY = 'demo_ghs_added'
+async function addStoredDemoGhs(target: SafeMixDB, cards: ChemicalCard[]) {
+  if (await target.meta.get(DEMO_GHS_KEY)) return
+  for (const demo of cards) {
+    const ghs = demo.fields.ghs
+    if (!ghs) continue
+    await target.cards.where('id').equals(demo.id).modify((c) => {
+      if (!c.fields.ghs) c.fields.ghs = { ...ghs, status: 'pending' }
+    })
+  }
+  await target.meta.put({ key: DEMO_GHS_KEY, value: new Date().toISOString() })
 }
 
 export { SafeMixDB }
