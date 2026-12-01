@@ -3,7 +3,7 @@
 //
 // `it.fails` = the correct behaviour the app does not have yet (see units.test.ts).
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchCid, fetchRecord, lookup } from './pubchem.ts'
+import { fetchCid, fetchCids, fetchRecord, lookup, PubChemNotFoundError, PubChemUnavailableError } from './pubchem.ts'
 import { attachStructure } from './structure.ts'
 import { cardFromLookup } from './cards.ts'
 
@@ -122,16 +122,58 @@ describe('failed lookups create no card', () => {
 })
 
 describe('error messages', () => {
-  // BUG (GitHub issue, not fixed on purpose): any HTTP error reads "could not find".
-  it.fails('BUG: a busy server (503) is not reported as a missing chemical', async () => {
+  // GitHub issue #3 (fixed): only a 404 or an empty list means "not found".
+  it('a busy server (503) is not reported as a missing chemical', async () => {
     fakeNetwork({ cid: () => json({}, 503) })
     const error = await fetchCid('abc').then(() => undefined, (e: Error) => e)
     expect(error?.message).toContain('503')
     expect(error?.message).not.toContain('could not find')
+    expect(error).toBeInstanceOf(PubChemUnavailableError)
   })
   it('a failed record request names the CID and the status', async () => {
     fakeNetwork({ record: () => json({}, 503) })
     await expect(fetchRecord(1)).rejects.toThrow('PubChem record 1 failed (HTTP 503).')
+  })
+})
+
+// Which kind of failure each case is. "Not found" only when PubChem itself said so.
+describe('not found vs unavailable', () => {
+  const kind = (p: Promise<unknown>) => p.then(() => 'ok', (e) =>
+    e instanceof PubChemNotFoundError ? 'not found' : e instanceof PubChemUnavailableError ? 'unavailable' : `other: ${e}`)
+
+  it('404 on the name search: not found', async () => {
+    fakeNetwork({ cid: () => json({}, 404) })
+    expect(await kind(lookup('abc'))).toBe('not found')
+  })
+  it('an empty CID list: not found', async () => {
+    fakeNetwork({ cid: () => json({ IdentifierList: { CID: [] } }) })
+    expect(await kind(lookup('abc'))).toBe('not found')
+  })
+  it.each([400, 429, 500, 503])('HTTP %i on the name search: unavailable', async (status) => {
+    fakeNetwork({ cid: () => json({}, status) })
+    expect(await kind(lookup('abc'))).toBe('unavailable')
+  })
+  it.each([404, 500, 503])('HTTP %i on the record: unavailable', async (status) => {
+    fakeNetwork({ record: () => json({}, status) })
+    expect(await kind(lookup('abc'))).toBe('unavailable')
+  })
+  it('no connection: unavailable, and the cause is kept in the message', async () => {
+    vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch') })
+    const error = await lookup('abc').then(() => undefined, (e: Error) => e)
+    expect(error).toBeInstanceOf(PubChemUnavailableError)
+    expect(error?.message).toContain('Failed to fetch')
+  })
+  it.each(['cid', 'record'] as const)('an answer that is not JSON (%s): unavailable', async (which) => {
+    fakeNetwork({ [which]: () => new Response('<html>busy</html>') })
+    expect(await kind(lookup('abc'))).toBe('unavailable')
+  })
+})
+
+describe('fetchCids', () => {
+  it('returns every match in PubChem order; fetchCid takes the first', async () => {
+    fakeNetwork({ cid: () => cids(5, 2, 9) })
+    expect(await fetchCids('abc')).toEqual([5, 2, 9])
+    expect(await fetchCid('abc')).toBe(5)
   })
 })
 

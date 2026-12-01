@@ -85,6 +85,10 @@ npm run dev     # open the address it prints, usually http://localhost:5173
 npm test        # run the tests
 ```
 
+### Use from Claude (MCP)
+
+`mcp/` holds a small MCP server with one tool, `lookup_chemical`. It gives Claude Code the same values a SafeMix card shows, each with its source, using the app's own lookup code. See [mcp/README.md](mcp/README.md).
+
 ## Roadmap
 
 - **Compatibility matrix:** cross-check the chemicals of an experiment for dangerous combinations (Compatible, Caution or Incompatible, each with its source).

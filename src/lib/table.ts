@@ -62,7 +62,8 @@ function withConverted(card: ChemicalCard, key: FieldKey, v: CardValue | undefin
   return plain(card, key, v.converted ? `${v.converted} (converted from ${v.from})` : v.shown)
 }
 
-function temperature(card: ChemicalCard, key: FieldKey): string {
+// One BP or MP value as the table shows it (also used by the MCP tool in mcp/).
+export function temperatureCell(card: ChemicalCard, key: FieldKey): string {
   const f = card.fields[key]
   return f ? withConverted(card, key, temperatureForCard(f.value)) : EMPTY_CELL
 }
@@ -99,7 +100,7 @@ export function cellsFor(card: ChemicalCard): Record<string, string> {
     name: g('name') + (card.not_verified ? `\n${card.not_verified}` : ''),
     formula: g('formula'),
     mw: g('mw'),
-    bpmp: `BP: ${temperature(card, 'bp')}\nMP: ${temperature(card, 'mp')}`,
+    bpmp: `BP: ${temperatureCell(card, 'bp')}\nMP: ${temperatureCell(card, 'mp')}`,
     density: f.density ? withConverted(card, 'density', ((v) => ({ ...v, shown: rel + v.shown, converted: v.converted && rel + v.converted }))(densityForCard(f.density.value))) : EMPTY_CELL,
     vp: f.vapor_pressure && vp ? withConverted(card, 'vapor_pressure', vp) : EMPTY_CELL,
     waste: waste ? g('waste_container') + (waste.status === 'pending' && waste.origin === 'rule' ? ' †' : '') : EMPTY_CELL,
