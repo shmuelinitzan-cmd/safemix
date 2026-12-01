@@ -12,20 +12,35 @@ import ExperimentTable from '../components/ExperimentTable.tsx'
 import type { ChemicalCard } from '../types/card.ts'
 
 const swm = (...lines: string[]) => ({ Value: { StringWithMarkup: lines.map((String) => ({ String })) } })
-const fake = (nfpa: Record<string, string>, ghs: string[]): ChemicalCard => cardFromLookup(parseRecord({
-  RecordNumber: 1, RecordTitle: 'T', Reference: [],
-  Section: [
-    { TOCHeading: 'NFPA Hazard Classification', Information: Object.entries(nfpa).map(([Name, v]) => ({ Name, ...swm(v) })) },
-    { TOCHeading: 'GHS Classification', Information: ghs.length ? [{ Name: 'GHS Hazard Statements', ...swm(...ghs) }] : [] },
-  ],
-}, '2026-01-01'))
+const fake = (nfpa: Record<string, string>, ghs: string[]): ChemicalCard =>
+  cardFromLookup(
+    parseRecord(
+      {
+        RecordNumber: 1,
+        RecordTitle: 'T',
+        Reference: [],
+        Section: [
+          {
+            TOCHeading: 'NFPA Hazard Classification',
+            Information: Object.entries(nfpa).map(([Name, v]) => ({ Name, ...swm(v) })),
+          },
+          {
+            TOCHeading: 'GHS Classification',
+            Information: ghs.length ? [{ Name: 'GHS Hazard Statements', ...swm(...ghs) }] : [],
+          },
+        ],
+      },
+      '2026-01-01',
+    ),
+  )
 const RATED = { 'NFPA Fire Rating': '1', 'NFPA Health Rating': '2', 'NFPA Instability Rating': '0' }
 // Codes for cancer, genetic defects and aquatic life belong to no exposure column.
 const NO_ROUTE = ['H351', 'H341', 'H410']
 const LINES = NO_ROUTE.map((c) => `${c} (100%): fake ${c} [Warning Fake]`)
 
 // The three printed forms of the table. The PDF is cut where the sources pages begin.
-const screen = (c: ChemicalCard) => renderToStaticMarkup(createElement(ExperimentTable, { cards: [c] })).split('</table>')[0]
+const screen = (c: ChemicalCard) =>
+  renderToStaticMarkup(createElement(ExperimentTable, { cards: [c] })).split('</table>')[0]
 const csv = (c: ChemicalCard) => toCsv([c]).split('\r\n')[1]
 async function pdfMainTable(c: ChemicalCard) {
   const text = new TextDecoder('latin1').decode(await buildExperimentPdf('T', [c], '2026-01-01'))

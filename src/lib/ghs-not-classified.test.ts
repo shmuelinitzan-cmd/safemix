@@ -10,11 +10,27 @@ import CardScreen from '../screens/CardScreen.tsx'
 
 const ECHA = 'European Chemicals Agency (ECHA)'
 const LINES = ['Not Classified', 'Reported as not meeting GHS hazard criteria by 1 of 2 companies. Fake detail.']
-const parse = (lines: string[], source = ECHA) => parseRecord({
-  RecordNumber: 1, RecordTitle: 'T', Reference: [{ ReferenceNumber: 1, SourceName: source }],
-  Section: [{ TOCHeading: 'GHS Classification', Information: [
-    { Name: 'GHS Hazard Statements', ReferenceNumber: 1, Value: { StringWithMarkup: lines.map((String) => ({ String })) } }] }],
-}, '2026-01-01')
+const parse = (lines: string[], source = ECHA) =>
+  parseRecord(
+    {
+      RecordNumber: 1,
+      RecordTitle: 'T',
+      Reference: [{ ReferenceNumber: 1, SourceName: source }],
+      Section: [
+        {
+          TOCHeading: 'GHS Classification',
+          Information: [
+            {
+              Name: 'GHS Hazard Statements',
+              ReferenceNumber: 1,
+              Value: { StringWithMarkup: lines.map((String) => ({ String })) },
+            },
+          ],
+        },
+      ],
+    },
+    '2026-01-01',
+  )
 
 describe('an entry that only says "Not Classified"', () => {
   const r = parse(LINES)
@@ -30,7 +46,8 @@ describe('an entry that only says "Not Classified"', () => {
     expect(ghs?.note).toBe(`No hazard statement in the ${ECHA} entry. PubChem's text: "${LINES.join(' / ')}"`)
   })
   it('adds nothing to the exposure columns', () => {
-    for (const k of ['exp_eyes', 'exp_skin', 'exp_inhalation', 'exp_ingestion'] as const) expect(r.fields[k]).toBeUndefined()
+    for (const k of ['exp_eyes', 'exp_skin', 'exp_inhalation', 'exp_ingestion'] as const)
+      expect(r.fields[k]).toBeUndefined()
   })
   it('table and CSV name the source in the cell', () => {
     expect(ghsInsteadOfNfpa(card)).toBe('GHS Not classified (no GHS hazard), source: ECHA')
@@ -42,7 +59,9 @@ describe('an entry that only says "Not Classified"', () => {
     expect(row.source).toContain(ECHA)
     expect(row.detail).toContain('Reported as not meeting')
     const noop = async () => {}
-    const html = renderToStaticMarkup(createElement(CardScreen, { card, saved: false, onSave: noop, onDelete: noop, onBack: () => {} }))
+    const html = renderToStaticMarkup(
+      createElement(CardScreen, { card, saved: false, onSave: noop, onDelete: noop, onBack: () => {} }),
+    )
     expect(html).toContain('Not classified (no GHS hazard)')
     expect(html).not.toContain('GHS hazard statements reported by')
   })
@@ -63,7 +82,9 @@ describe('"no GHS hazard" is never claimed when the entry has a hazard code', ()
   it('a listed hazard: only the hazard is shown; the other lines are quoted in the note', () => {
     const f = parse(['H319 (90%): fake [Warning Fake]', ...LINES]).fields
     expect(f.ghs?.value).toBe('Warning: H319: fake')
-    expect(f.ghs?.note).toContain('Not a hazard statement, also in this entry: "Not Classified / Reported as not meeting')
+    expect(f.ghs?.note).toContain(
+      'Not a hazard statement, also in this entry: "Not Classified / Reported as not meeting',
+    )
   })
   it('an unreadable hazard line stays', () => {
     expect(parse(['H319 (< 99%): fake', ...LINES]).fields.ghs?.value).toBe('H319 (< 99%): fake')

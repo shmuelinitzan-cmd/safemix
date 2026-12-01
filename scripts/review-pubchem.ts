@@ -22,8 +22,16 @@ for (const n of names) {
   md += `\n## ${n}  (PubChem CID ${r.cid}, title "${r.title}", CAS ${r.cas?.value ?? 'not found'})\n`
   for (const k of FIELD_KEYS) {
     const f = r.fields[k]
-    if (!f) { md += `- **${FIELD_LABELS[k]}**: _No data from approved sources_\n`; continue }
-    const conv = k === 'bp' || k === 'mp' ? convertTemperature(f.value) : k === 'vapor_pressure' ? convertPressure(f.value) : undefined
+    if (!f) {
+      md += `- **${FIELD_LABELS[k]}**: _No data from approved sources_\n`
+      continue
+    }
+    const conv =
+      k === 'bp' || k === 'mp'
+        ? convertTemperature(f.value)
+        : k === 'vapor_pressure'
+          ? convertPressure(f.value)
+          : undefined
     md += `- **${FIELD_LABELS[k]}**: ${f.value.replace(/\n/g, ' / ')}${f.unit ? ' ' + f.unit : ''}${f.quantity === 'relative_density' ? '  [shown as: relative density, no unit]' : ''}`
     if (conv) md += `  → converted: ${conv}`
     if (f.condition) md += `  [condition: "${f.condition}"]`

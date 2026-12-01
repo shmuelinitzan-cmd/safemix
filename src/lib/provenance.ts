@@ -11,7 +11,9 @@ export const NOT_VERIFIED = 'Not verified'
 export function documentedReference(card: ChemicalCard, key: FieldKey): string | undefined {
   const f = card.fields[key]
   const fix = MANUAL_CORRECTIONS[card.cas?.value ?? '']?.[key]
-  return f && fix?.reference && f.source === 'user' && f.value === fix.value && f.note === fix.note ? fix.reference : undefined
+  return f && fix?.reference && f.source === 'user' && f.value === fix.value && f.note === fix.note
+    ? fix.reference
+    : undefined
 }
 
 // Typed in by hand (with no documented reference), marked as SDS without naming the SDS, or a

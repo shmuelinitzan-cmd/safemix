@@ -39,7 +39,7 @@ export const COLUMNS: Column[] = [
 export const FOOTNOTES = [
   `${EMPTY_CELL} = No data from approved sources.`,
   '† = Rule-based suggestion, confirm with lab instructions.',
-  'converted from ... = shown in the table\'s units; the source\'s original value follows it and is on the sources page.',
+  "converted from ... = shown in the table's units; the source's original value follows it and is on the sources page.",
   'GHS = the GHS hazard statements (not converted to NFPA numbers). Shown under the NFPA ratings, or in place of the NFPA columns when the approved sources have no NFPA 704 rating.',
   '(SDS) = typed in from the supplier SDS; the SDS is named on the sources page.',
   `${NOT_VERIFIED} = typed in by hand without a named SDS, or a source entry SafeMix could not read (shown as written).`,
@@ -52,7 +52,13 @@ function plain(card: ChemicalCard, key: FieldKey, text = card.fields[key]?.value
   const f = card.fields[key]
   if (!f || !text) return EMPTY_CELL
   const reference = documentedReference(card, key)
-  const mark = isNotVerified(card, key) ? ` (${NOT_VERIFIED})` : f.source === 'sds' ? ' (SDS)' : reference ? ` (${reference})` : ''
+  const mark = isNotVerified(card, key)
+    ? ` (${NOT_VERIFIED})`
+    : f.source === 'sds'
+      ? ' (SDS)'
+      : reference
+        ? ` (${reference})`
+        : ''
   return text + (f.condition && !text.includes(f.condition) ? ` [applies to: ${f.condition}]` : '') + mark
 }
 
@@ -101,9 +107,19 @@ export function cellsFor(card: ChemicalCard): Record<string, string> {
     formula: g('formula'),
     mw: g('mw'),
     bpmp: `BP: ${temperatureCell(card, 'bp')}\nMP: ${temperatureCell(card, 'mp')}`,
-    density: f.density ? withConverted(card, 'density', ((v) => ({ ...v, shown: rel + v.shown, converted: v.converted && rel + v.converted }))(densityForCard(f.density.value))) : EMPTY_CELL,
+    density: f.density
+      ? withConverted(
+          card,
+          'density',
+          ((v) => ({ ...v, shown: rel + v.shown, converted: v.converted && rel + v.converted }))(
+            densityForCard(f.density.value),
+          ),
+        )
+      : EMPTY_CELL,
     vp: f.vapor_pressure && vp ? withConverted(card, 'vapor_pressure', vp) : EMPTY_CELL,
-    waste: waste ? g('waste_container') + (waste.status === 'pending' && waste.origin === 'rule' ? ' †' : '') : EMPTY_CELL,
+    waste: waste
+      ? g('waste_container') + (waste.status === 'pending' && waste.origin === 'rule' ? ' †' : '')
+      : EMPTY_CELL,
     fire: g('nfpa_fire'),
     health: g('nfpa_health'),
     reactivity: g('nfpa_reactivity'),
@@ -124,7 +140,9 @@ export function toCsv(cards: ChemicalCard[]): string {
   const rows = cards.map((card) => {
     const cells = cellsFor(card)
     const ghs = ghsInsteadOfNfpa(card) ?? ghsBesideNfpa(card) // every GHS summary has a cell
-    return [...COLUMNS.map((c) => (cells[c.id] === EMPTY_CELL ? '' : cells[c.id].replace(/\n/g, '; '))), ghs ?? ''].map(csvCell)
+    return [...COLUMNS.map((c) => (cells[c.id] === EMPTY_CELL ? '' : cells[c.id].replace(/\n/g, '; '))), ghs ?? ''].map(
+      csvCell,
+    )
   })
   // BOM so Excel reads the degree signs correctly.
   return '\ufeff' + [header.map(csvCell), ...rows].map((r) => r.join(',')).join('\r\n') + '\r\n'
@@ -141,9 +159,33 @@ export interface SourceRow {
   url: string
 }
 
-const SOURCE_NAMES: Record<string, string> = { pubchem: 'PubChem', niosh: 'NIOSH', cameo: 'CAMEO', user: `${NOT_VERIFIED} (entered by hand)`, app: 'Rule in SafeMix', sds: 'Supplier SDS' }
-const FIELD_ORDER: FieldKey[] = ['name', 'formula', 'mw', 'bp', 'mp', 'density', 'vapor_pressure', 'waste_container',
-  'nfpa_fire', 'nfpa_health', 'nfpa_reactivity', 'nfpa_special', 'ghs', 'exp_eyes', 'exp_skin', 'exp_inhalation', 'exp_ingestion']
+const SOURCE_NAMES: Record<string, string> = {
+  pubchem: 'PubChem',
+  niosh: 'NIOSH',
+  cameo: 'CAMEO',
+  user: `${NOT_VERIFIED} (entered by hand)`,
+  app: 'Rule in SafeMix',
+  sds: 'Supplier SDS',
+}
+const FIELD_ORDER: FieldKey[] = [
+  'name',
+  'formula',
+  'mw',
+  'bp',
+  'mp',
+  'density',
+  'vapor_pressure',
+  'waste_container',
+  'nfpa_fire',
+  'nfpa_health',
+  'nfpa_reactivity',
+  'nfpa_special',
+  'ghs',
+  'exp_eyes',
+  'exp_skin',
+  'exp_inhalation',
+  'exp_ingestion',
+]
 
 export function sourceRows(cards: ChemicalCard[]): SourceRow[] {
   const out: SourceRow[] = []
@@ -153,22 +195,37 @@ export function sourceRows(cards: ChemicalCard[]): SourceRow[] {
       const f = card.fields[k]
       if (!f) continue
       const short = shortSource(f.upstream)
-      const via = f.source === 'sds' ? `: ${f.upstream ?? 'not named'}`
-        : f.upstream && f.upstream !== 'PubChem' && f.upstream !== 'PubChem record title'
-        ? ` via ${short === f.upstream ? f.upstream : `${short} (${f.upstream})`}` : ''
+      const via =
+        f.source === 'sds'
+          ? `: ${f.upstream ?? 'not named'}`
+          : f.upstream && f.upstream !== 'PubChem' && f.upstream !== 'PubChem record title'
+            ? ` via ${short === f.upstream ? f.upstream : `${short} (${f.upstream})`}`
+            : ''
       const detail = [
         f.upstream_citation,
         f.note,
         f.source_value ? `Previous value: ${f.source_value}` : undefined,
         f.origin === 'rule' && f.status === 'pending' ? 'Rule-based suggestion, not yet confirmed.' : undefined,
-      ].filter(Boolean).join(' ')
+      ]
+        .filter(Boolean)
+        .join(' ')
       const reference = documentedReference(card, k)
-      const sourceName = reference ?? (isNotVerified(card, k) && f.source === 'sds' ? `${NOT_VERIFIED} (SDS not named)`
-        : f.unverified ? `${NOT_VERIFIED}: ${SOURCE_NAMES[f.source]}${via}` : `${SOURCE_NAMES[f.source]}${via}`)
+      const sourceName =
+        reference ??
+        (isNotVerified(card, k) && f.source === 'sds'
+          ? `${NOT_VERIFIED} (SDS not named)`
+          : f.unverified
+            ? `${NOT_VERIFIED}: ${SOURCE_NAMES[f.source]}${via}`
+            : `${SOURCE_NAMES[f.source]}${via}`)
       out.push({
-        chemical, field: FIELD_LABELS[k], value: f.value.replace(/\n/g, ' / '),
+        chemical,
+        field: FIELD_LABELS[k],
+        value: f.value.replace(/\n/g, ' / '),
         // a hand-entered value gets no link: an older source's link would not back it
-        source: sourceName, detail, retrieved: f.retrieved_at, url: f.source === 'user' ? '' : f.source_url,
+        source: sourceName,
+        detail,
+        retrieved: f.retrieved_at,
+        url: f.source === 'user' ? '' : f.source_url,
       })
     }
   }

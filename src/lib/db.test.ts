@@ -43,7 +43,10 @@ describe('GHS line on demo cards stored before 2026-12-01', () => {
   })
   it('leaves a stored GHS line as it is', async () => {
     const own = { ...cards[0].fields.ghs!, value: 'TEST', status: 'approved' as const }
-    const d = await oldBrowser('test-ghs-keep', cards.map((c, i) => (i === 0 ? { ...c, fields: { ...c.fields, ghs: own } } : withoutGhs(c))))
+    const d = await oldBrowser(
+      'test-ghs-keep',
+      cards.map((c, i) => (i === 0 ? { ...c, fields: { ...c.fields, ghs: own } } : withoutGhs(c))),
+    )
     await seedDemo(d)
     expect((await d.cards.get(cards[0].id))!.fields.ghs).toEqual(own)
   })
@@ -70,7 +73,10 @@ describe('"not verified" mark', () => {
   })
   it('is added to a card stored before the mark existed, without changing its values', async () => {
     const d = new SafeMixDB('test-mark')
-    await seedDemo(d, cards.map((c) => ({ ...c, not_verified: undefined })))
+    await seedDemo(
+      d,
+      cards.map((c) => ({ ...c, not_verified: undefined })),
+    )
     await seedDemo(d)
     expect(await d.cards.get(peroxide.id)).toEqual(peroxide)
   })
@@ -114,7 +120,12 @@ describe('card helpers', () => {
   const card = (demo as unknown as ChemicalCard[])[0]
   it('editing marks a value as user-set and keeps what the source said', () => {
     const e = editField(card, 'bp', '57 °C')
-    expect(e.fields.bp).toMatchObject({ value: '57 °C', origin: 'user', status: 'pending', source_value: card.fields.bp!.value })
+    expect(e.fields.bp).toMatchObject({
+      value: '57 °C',
+      origin: 'user',
+      status: 'pending',
+      source_value: card.fields.bp!.value,
+    })
   })
   it('emptying a field removes it', () => expect(editField(card, 'bp', '  ').fields.bp).toBeUndefined())
   it('approve accepts everything on the card', () => {

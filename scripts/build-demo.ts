@@ -11,20 +11,22 @@ if (!src) throw new Error('Give the path to review.json')
 const snapshot = JSON.parse(readFileSync(src, 'utf8'))
 const today = new Date().toISOString().slice(0, 10)
 
-const cards: ChemicalCard[] = await Promise.all(Object.values(snapshot).map(async (entry) => {
-  const r = (entry as { pubchem: Parameters<typeof cardFromLookup>[0] }).pubchem
-  const draft = cardFromLookup(r)
-  // Dates stay those of the reviewed retrieval.
-  const reviewed = r.fields.name!.retrieved_at
-  draft.created_at = draft.updated_at = reviewed
-  const corrected = applyCorrections(draft, MANUAL_CORRECTIONS, today)
-  const approved = approveCard(await attachStructure(corrected)) // organic cards get the PubChem picture
-  // The waste container is only a rule-based suggestion: it stays pending until the lab confirms it.
-  if (approved.fields.waste_container) approved.fields.waste_container.status = 'pending'
-  const mark = DEMO_NOT_VERIFIED[approved.cas?.value ?? '']
-  if (mark) approved.not_verified = mark
-  return approved
-}))
+const cards: ChemicalCard[] = await Promise.all(
+  Object.values(snapshot).map(async (entry) => {
+    const r = (entry as { pubchem: Parameters<typeof cardFromLookup>[0] }).pubchem
+    const draft = cardFromLookup(r)
+    // Dates stay those of the reviewed retrieval.
+    const reviewed = r.fields.name!.retrieved_at
+    draft.created_at = draft.updated_at = reviewed
+    const corrected = applyCorrections(draft, MANUAL_CORRECTIONS, today)
+    const approved = approveCard(await attachStructure(corrected)) // organic cards get the PubChem picture
+    // The waste container is only a rule-based suggestion: it stays pending until the lab confirms it.
+    if (approved.fields.waste_container) approved.fields.waste_container.status = 'pending'
+    const mark = DEMO_NOT_VERIFIED[approved.cas?.value ?? '']
+    if (mark) approved.not_verified = mark
+    return approved
+  }),
+)
 
 mkdirSync('src/data', { recursive: true })
 writeFileSync('src/data/demo-cards.json', JSON.stringify(cards, null, 1) + '\n')

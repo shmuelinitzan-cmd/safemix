@@ -12,8 +12,15 @@ const VIEW = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug_view'
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
 const RECORD = {
-  RecordNumber: 1, RecordTitle: 'T', Reference: [],
-  Section: [{ TOCHeading: 'Molecular Formula', Information: [{ ReferenceNumber: 1, Value: { StringWithMarkup: [{ String: 'C' }] } }] }],
+  RecordNumber: 1,
+  RecordTitle: 'T',
+  Reference: [],
+  Section: [
+    {
+      TOCHeading: 'Molecular Formula',
+      Information: [{ ReferenceNumber: 1, Value: { StringWithMarkup: [{ String: 'C' }] } }],
+    },
+  ],
 }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const cids = (...list: number[]) => json({ IdentifierList: { CID: list } })
@@ -40,7 +47,12 @@ describe('request order and URLs', () => {
     const r = await lookup('abc', '2026-01-01')
     expect(net.urls()).toEqual([`${PUG}/compound/name/abc/cids/JSON`, `${VIEW}/data/compound/1/JSON`])
     expect(r.cid).toBe(1)
-    expect(r.fields.name).toMatchObject({ value: 'T', source: 'pubchem', retrieved_at: '2026-01-01', status: 'pending' })
+    expect(r.fields.name).toMatchObject({
+      value: 'T',
+      source: 'pubchem',
+      retrieved_at: '2026-01-01',
+      status: 'pending',
+    })
   })
 
   it.each([
@@ -69,14 +81,27 @@ describe('only approved sources are contacted', () => {
 
   // Source text of every app file (tests excluded). niosh.ts is read by a review script only.
   const sources = Object.entries(
-    import.meta.glob<string>(['../**/*.ts', '../**/*.tsx', '!../**/*.test.*'], { query: '?raw', import: 'default', eager: true }),
+    import.meta.glob<string>(['../**/*.ts', '../**/*.tsx', '!../**/*.test.*'], {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    }),
   )
-  const filesMatching = (re: RegExp) => sources.filter(([, code]) => re.test(code)).map(([path]) => path.split('/').pop()).sort()
+  const filesMatching = (re: RegExp) =>
+    sources
+      .filter(([, code]) => re.test(code))
+      .map(([path]) => path.split('/').pop())
+      .sort()
 
   it('the source scan sees the app files', () => expect(sources.length).toBeGreaterThan(10))
-  it('no app file imports the NIOSH reader', () => expect(filesMatching(/(from|import\()\s*['"][^'"]*niosh(\.ts)?['"]/)).toEqual([]))
+  it('no app file imports the NIOSH reader', () =>
+    expect(filesMatching(/(from|import\()\s*['"][^'"]*niosh(\.ts)?['"]/)).toEqual([]))
   it('network calls exist only in these files', () => {
-    expect(filesMatching(/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/)).toEqual(['niosh.ts', 'pubchem.ts', 'structure.ts'])
+    expect(filesMatching(/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/)).toEqual([
+      'niosh.ts',
+      'pubchem.ts',
+      'structure.ts',
+    ])
   })
 })
 
@@ -105,14 +130,18 @@ describe('failed lookups create no card', () => {
     await expect(lookup('abc')).rejects.toThrow()
   })
   it('offline', async () => {
-    vi.stubGlobal('fetch', async () => { throw new TypeError('offline') })
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('offline')
+    })
     await expect(lookup('abc')).rejects.toThrow('offline')
   })
   it.each([{ Record: {} }, { Record: { RecordNumber: 1 } }, { Record: { RecordTitle: 'T' } }, {}])(
-    'an empty or incomplete record is rejected: %j', async (body) => {
+    'an empty or incomplete record is rejected: %j',
+    async (body) => {
       fakeNetwork({ record: () => json(body) })
       await expect(lookup('abc')).rejects.toThrow('PubChem returned an empty or incomplete record for CID 1.')
-    })
+    },
+  )
   it('a failed picture download still gives a card, without a picture', async () => {
     fakeNetwork({ png: () => new Response('', { status: 503 }) })
     const card = await attachStructure(cardFromLookup(await lookup('abc')))
@@ -125,7 +154,10 @@ describe('error messages', () => {
   // GitHub issue #3 (fixed): only a 404 or an empty list means "not found".
   it('a busy server (503) is not reported as a missing chemical', async () => {
     fakeNetwork({ cid: () => json({}, 503) })
-    const error = await fetchCid('abc').then(() => undefined, (e: Error) => e)
+    const error = await fetchCid('abc').then(
+      () => undefined,
+      (e: Error) => e,
+    )
     expect(error?.message).toContain('503')
     expect(error?.message).not.toContain('could not find')
     expect(error).toBeInstanceOf(PubChemUnavailableError)
@@ -138,8 +170,16 @@ describe('error messages', () => {
 
 // Which kind of failure each case is. "Not found" only when PubChem itself said so.
 describe('not found vs unavailable', () => {
-  const kind = (p: Promise<unknown>) => p.then(() => 'ok', (e) =>
-    e instanceof PubChemNotFoundError ? 'not found' : e instanceof PubChemUnavailableError ? 'unavailable' : `other: ${e}`)
+  const kind = (p: Promise<unknown>) =>
+    p.then(
+      () => 'ok',
+      (e) =>
+        e instanceof PubChemNotFoundError
+          ? 'not found'
+          : e instanceof PubChemUnavailableError
+            ? 'unavailable'
+            : `other: ${e}`,
+    )
 
   it('404 on the name search: not found', async () => {
     fakeNetwork({ cid: () => json({}, 404) })
@@ -158,8 +198,13 @@ describe('not found vs unavailable', () => {
     expect(await kind(lookup('abc'))).toBe('unavailable')
   })
   it('no connection: unavailable, and the cause is kept in the message', async () => {
-    vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch') })
-    const error = await lookup('abc').then(() => undefined, (e: Error) => e)
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    const error = await lookup('abc').then(
+      () => undefined,
+      (e: Error) => e,
+    )
     expect(error).toBeInstanceOf(PubChemUnavailableError)
     expect(error?.message).toContain('Failed to fetch')
   })

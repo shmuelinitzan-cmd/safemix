@@ -47,7 +47,12 @@ describe('found: the tool shows what the app shows', () => {
 
     expect(r.query).toBe('acetone')
     expect(r.lookup_date).toBe(DATE)
-    expect(r.pubchem).toEqual({ cid: 180, url: 'https://pubchem.ncbi.nlm.nih.gov/compound/180', matches: 1, match_note: null })
+    expect(r.pubchem).toEqual({
+      cid: 180,
+      url: 'https://pubchem.ncbi.nlm.nih.gov/compound/180',
+      matches: 1,
+      match_note: null,
+    })
     expect(v.name.shown).toBe(cells.name)
     expect(v.formula.shown).toBe(cells.formula)
     expect(v.mw.shown).toBe(cells.mw)
@@ -56,9 +61,17 @@ describe('found: the tool shows what the app shows', () => {
     expect(v.density.shown).toBe(cells.density)
     expect(v.vapour_pressure.shown).toBe(cells.vp)
     expect(v.waste_container.shown).toBe(cells.waste)
-    expect([v.nfpa_fire.shown, v.nfpa_health.shown, v.nfpa_reactivity.shown]).toEqual([cells.fire, cells.health, cells.reactivity])
-    expect([v.exposure_eyes.shown, v.exposure_skin.shown, v.exposure_inhalation.shown, v.exposure_ingestion.shown])
-      .toEqual([cells.eyes, cells.skin, cells.inhalation, cells.ingestion])
+    expect([v.nfpa_fire.shown, v.nfpa_health.shown, v.nfpa_reactivity.shown]).toEqual([
+      cells.fire,
+      cells.health,
+      cells.reactivity,
+    ])
+    expect([
+      v.exposure_eyes.shown,
+      v.exposure_skin.shown,
+      v.exposure_inhalation.shown,
+      v.exposure_ingestion.shown,
+    ]).toEqual([cells.eyes, cells.skin, cells.inhalation, cells.ingestion])
   })
 
   it('acetone: each value carries the stored value, its source, link and the lookup date', async () => {
@@ -66,7 +79,12 @@ describe('found: the tool shows what the app shows', () => {
     serve(record)
     const r = found(await lookupChemical('acetone', DATE))
     const parsed = parseRecord(record, DATE)
-    for (const [key, out] of [['bp', 'boiling_point'], ['density', 'density'], ['vapor_pressure', 'vapour_pressure'], ['nfpa_fire', 'nfpa_fire']] as const) {
+    for (const [key, out] of [
+      ['bp', 'boiling_point'],
+      ['density', 'density'],
+      ['vapor_pressure', 'vapour_pressure'],
+      ['nfpa_fire', 'nfpa_fire'],
+    ] as const) {
       const value = r.values[out]
       expect(value.stored_value).toBe(parsed.fields[key]!.value)
       expect(value.source).toMatch(/^PubChem/)
@@ -85,11 +103,12 @@ describe('found: the tool shows what the app shows', () => {
     expect(r.values.nfpa_special).toEqual({ shown: NO_DATA_LABEL })
   })
 
-  it('iodoform (no NFPA rating): no NFPA values; GHS codes and signal word follow the card\'s rule', async () => {
+  it("iodoform (no NFPA rating): no NFPA values; GHS codes and signal word follow the card's rule", async () => {
     const record = fixture('iodoform')
     serve(record)
     const r = found(await lookupChemical('iodoform', DATE))
-    for (const k of ['nfpa_fire', 'nfpa_health', 'nfpa_reactivity', 'nfpa_special']) expect(r.values[k]).toEqual({ shown: NO_DATA_LABEL })
+    for (const k of ['nfpa_fire', 'nfpa_health', 'nfpa_reactivity', 'nfpa_special'])
+      expect(r.values[k]).toEqual({ shown: NO_DATA_LABEL })
     const ghs = r.values.ghs as GhsValue
     const statements = ghsStatements(record)!.statements
     expect(ghs.shown).toMatch(/^GHS /)
@@ -109,10 +128,20 @@ describe('found: the tool shows what the app shows', () => {
 describe('Not verified exactly where the app shows it', () => {
   it('an NFPA rating SafeMix cannot read is Not verified; the other values are not', async () => {
     serve({
-      RecordNumber: 1, RecordTitle: 'T', Reference: [],
+      RecordNumber: 1,
+      RecordTitle: 'T',
+      Reference: [],
       Section: [
-        { TOCHeading: 'Molecular Formula', Information: [{ ReferenceNumber: 1, Value: { StringWithMarkup: [{ String: 'C' }] } }] },
-        { TOCHeading: 'NFPA Hazard Classification', Information: [{ ReferenceNumber: 1, Name: 'NFPA Fire Rating', Value: { StringWithMarkup: [{ String: '1-2' }] } }] },
+        {
+          TOCHeading: 'Molecular Formula',
+          Information: [{ ReferenceNumber: 1, Value: { StringWithMarkup: [{ String: 'C' }] } }],
+        },
+        {
+          TOCHeading: 'NFPA Hazard Classification',
+          Information: [
+            { ReferenceNumber: 1, Name: 'NFPA Fire Rating', Value: { StringWithMarkup: [{ String: '1-2' }] } },
+          ],
+        },
       ],
     })
     const r = found(await lookupChemical('t', DATE))
@@ -164,14 +193,19 @@ describe('not found vs PubChem unavailable (issue #3)', () => {
   })
 
   it('no connection: unavailable', async () => {
-    vi.stubGlobal('fetch', async () => { throw new TypeError('fetch failed') })
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('fetch failed')
+    })
     const r = await lookupChemical('acetone', DATE)
     expect(r.status).toBe('unavailable')
     expect(r).toMatchObject({ message: expect.stringContaining('fetch failed') })
   })
 
   it('an incomplete record is an error, not a card', async () => {
-    fakeNetwork({ cid: () => json({ IdentifierList: { CID: [1] } }), record: () => json({ Record: { RecordNumber: 1 } }) })
+    fakeNetwork({
+      cid: () => json({ IdentifierList: { CID: [1] } }),
+      record: () => json({ Record: { RecordNumber: 1 } }),
+    })
     const r = await lookupChemical('acetone', DATE)
     expect(r.status).toBe('error')
     expect(r).not.toHaveProperty('values')

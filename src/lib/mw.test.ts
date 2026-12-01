@@ -18,9 +18,13 @@ import { parseFormula } from './waste.ts'
 import { isOrganic } from './structure.ts'
 import CardScreen from '../screens/CardScreen.tsx'
 
-const text = (...lines: string[]) => ({ ReferenceNumber: 1, Value: { StringWithMarkup: lines.map((String) => ({ String })) } })
+const text = (...lines: string[]) => ({
+  ReferenceNumber: 1,
+  Value: { StringWithMarkup: lines.map((String) => ({ String })) },
+})
 const record = (mwEntries?: object[]) => ({
-  RecordNumber: 1, RecordTitle: 'T',
+  RecordNumber: 1,
+  RecordTitle: 'T',
   Reference: [{ ReferenceNumber: 1, SourceName: 'Fake Source (FS)' }],
   Section: [
     { TOCHeading: 'Molecular Formula', Information: [text('C2H4')] },
@@ -62,9 +66,13 @@ describe('A4: a missing MW stays missing, and nothing is derived from the formul
 describe('A5-A6: where the value came from', () => {
   it('keeps source, link, upstream name, citation, date and pending status', () => {
     expect(mwOf({ ...text('100'), Reference: ['Fake citation'] })).toMatchObject({
-      source: 'pubchem', origin: 'source', status: 'pending', retrieved_at: '2026-01-01',
+      source: 'pubchem',
+      origin: 'source',
+      status: 'pending',
+      retrieved_at: '2026-01-01',
       source_url: 'https://pubchem.ncbi.nlm.nih.gov/compound/1#section=Molecular-Weight',
-      upstream: 'Fake Source (FS)', upstream_citation: 'Fake citation',
+      upstream: 'Fake Source (FS)',
+      upstream_citation: 'Fake citation',
     })
   })
   it('current behaviour: with several entries, the first is used', () => {
@@ -81,7 +89,9 @@ describe('A7: every output shows the same MW', () => {
   })
   it('card screen, with its unit', () => {
     const noop = async () => {}
-    const html = renderToStaticMarkup(createElement(CardScreen, { card, saved: false, onSave: noop, onDelete: noop, onBack: () => {} }))
+    const html = renderToStaticMarkup(
+      createElement(CardScreen, { card, saved: false, onSave: noop, onDelete: noop, onBack: () => {} }),
+    )
     expect(html).toContain('100.500')
     expect(html).toContain(' g/mol')
   })
@@ -99,7 +109,11 @@ describe('A7: every output shows the same MW', () => {
 describe('A8-A9: solution cards and hand edits', () => {
   const card = cardFromLookup(parse(text('100.500')))
   it("a solution card keeps the solute's MW, with a note", () => {
-    expect(makeSolutionCard(card, '1% fake').fields.mw).toMatchObject({ value: '100.500', note: 'MW of the dissolved compound.', source: 'pubchem' })
+    expect(makeSolutionCard(card, '1% fake').fields.mw).toMatchObject({
+      value: '100.500',
+      note: 'MW of the dissolved compound.',
+      source: 'pubchem',
+    })
   })
   it('a hand-edited MW is "Not verified" and keeps the PubChem value', () => {
     const edited = editField(card, 'mw', '101')
@@ -153,5 +167,7 @@ describe('A12: formulas with groups, hydrate dots and charges', () => {
   // BUG: the number after a group in parentheses is ignored.
   it.fails('BUG: counts a group in parentheses', () => expect(parseFormula('Ca(OH)2')).toEqual({ Ca: 1, O: 2, H: 2 }))
   // BUG: the number in front of a hydrate is ignored.
-  it.fails('BUG: counts a hydrate after a dot', () => expect(parseFormula('CuSO4.5H2O')).toEqual({ Cu: 1, S: 1, O: 9, H: 10 }))
+  it.fails('BUG: counts a hydrate after a dot', () =>
+    expect(parseFormula('CuSO4.5H2O')).toEqual({ Cu: 1, S: 1, O: 9, H: 10 }),
+  )
 })

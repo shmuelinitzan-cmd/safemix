@@ -15,7 +15,10 @@ const continuesAsRange = (rest: string) => new RegExp(`^${RANGE_LINK}`, 'i').tes
 
 // A pressure range with an end in a unit other than mmHg, e.g. "10 kPa - 20 kPa" or "10-20 kPa".
 const P_UNIT = '(?:mmHg|kPa|Pa|bar|atm|torr)\\b'
-const PRESSURE_RANGE = new RegExp(`^\\s*${QUAL}${NUM}\\s*(?<first>${P_UNIT})?${RANGE_LINK}\\d*(?:\\.\\d+)?\\s*(?<second>${P_UNIT})?`, 'i')
+const PRESSURE_RANGE = new RegExp(
+  `^\\s*${QUAL}${NUM}\\s*(?<first>${P_UNIT})?${RANGE_LINK}\\d*(?:\\.\\d+)?\\s*(?<second>${P_UNIT})?`,
+  'i',
+)
 function isUnconvertedPressureRange(value: string): boolean {
   const units = PRESSURE_RANGE.exec(value)?.groups
   return !!units && [units.first, units.second].some((u) => u && u.toLowerCase() !== 'mmhg')
@@ -65,7 +68,10 @@ const AT_F = /(\bat\s+)(-?\d+(?:\.\d+)?)\s*°\s?F\b/i
 // A range of measuring temperatures with an end in °F, e.g. "at 68 °F to 86 °F" or "at 68-86 °F".
 // Same cautious rule as other ranges: nothing in such a value is converted.
 const T_UNIT = '°\\s?[CF]\\b'
-const AT_RANGE = new RegExp(`\\bat\\s+${NUM}\\s*(?<first>${T_UNIT})?${RANGE_LINK}\\d*(?:\\.\\d+)?\\s*(?<second>${T_UNIT})?`, 'i')
+const AT_RANGE = new RegExp(
+  `\\bat\\s+${NUM}\\s*(?<first>${T_UNIT})?${RANGE_LINK}\\d*(?:\\.\\d+)?\\s*(?<second>${T_UNIT})?`,
+  'i',
+)
 function isUnconvertedAtRange(value: string): boolean {
   const units = AT_RANGE.exec(value)?.groups
   return !!units && [units.first, units.second].some((u) => u && /f$/i.test(u))
@@ -91,13 +97,19 @@ export interface CardValue {
 // and, if needed, of the pressure (-> mmHg). The stored text is not changed.
 const ROOM_C = 20
 export function vapourPressureForCard(value: string): CardValue {
-  const parts = value.split(/\s*;\s*/).map(tidy).filter(Boolean)
+  const parts = value
+    .split(/\s*;\s*/)
+    .map(tidy)
+    .filter(Boolean)
   const withTemp = parts.map((p) => ({ p, t: AT_TEMP_C(p) })).filter((x) => x.t !== undefined)
   const first = withTemp.length
     ? withTemp.reduce((a, b) => (Math.abs(b.t! - ROOM_C) < Math.abs(a.t! - ROOM_C) ? b : a)).p
-    : parts[0] ?? value
+    : (parts[0] ?? value)
   // ICSC style: "Vapour pressure, kPa at 20 °C: 2 - 2.5" -> one value or range, in mmHg.
-  const icsc = /^vapou?r pressure,\s*(kPa|Pa)\s+at\s+(-?\d+(?:\.\d+)?\s*°\s?C)\s*:\s*(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*$/i.exec(first)
+  const icsc =
+    /^vapou?r pressure,\s*(kPa|Pa)\s+at\s+(-?\d+(?:\.\d+)?\s*°\s?C)\s*:\s*(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*$/i.exec(
+      first,
+    )
   if (icsc) {
     const k = TO_MMHG[icsc[1].toLowerCase()]
     const mm = (n: string) => Number((Number(n) * k).toPrecision(3))
@@ -139,8 +151,14 @@ export function temperatureForCard(value: string): CardValue {
 // temperature in °F ("at 68 °F") gets the same labelled °C conversion as elsewhere.
 const G_PER_CC = /g\s*\/\s*(?:cu\.?\s*cm|cm\s*3|cm³|cc)(?![a-z])/i
 export function densityForCard(value: string): CardValue {
-  const shown = tidy(value).replace(G_PER_CC, 'g/mL').replace(/g\/mL\s+(-?\d+(?:\.\d+)?\s*°\s?C)/, 'g/mL at $1')
+  const shown = tidy(value)
+    .replace(G_PER_CC, 'g/mL')
+    .replace(/g\/mL\s+(-?\d+(?:\.\d+)?\s*°\s?C)/, 'g/mL at $1')
   const temp = AT_F.exec(shown)
   if (!temp || isUnconvertedAtRange(shown)) return { shown }
-  return { shown, converted: shown.replace(temp[0], `${temp[1]}${round1(((Number(temp[2]) - 32) * 5) / 9)} °C`), from: `${temp[2]} °F` }
+  return {
+    shown,
+    converted: shown.replace(temp[0], `${temp[1]}${round1(((Number(temp[2]) - 32) * 5) / 9)} °C`),
+    from: `${temp[2]} °F`,
+  }
 }

@@ -7,8 +7,15 @@ import { exportLibrary, ImportError, parseLibraryFile, planImport } from './libr
 import { SafeMixDB, seedDemo } from './db.ts'
 
 const cards = demo as unknown as ChemicalCard[]
-const exp: Experiment = { id: 'exp-1', name: 'Titration', card_ids: ['cas-64-19-7', 'cas-1310-73-2'], created_at: '2026-11-11', updated_at: '2026-11-11' }
-const file = (mutate?: (o: any) => void) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+const exp: Experiment = {
+  id: 'exp-1',
+  name: 'Titration',
+  card_ids: ['cas-64-19-7', 'cas-1310-73-2'],
+  created_at: '2026-11-11',
+  updated_at: '2026-11-11',
+}
+const file = (mutate?: (o: any) => void) => {
+  // eslint-disable-line @typescript-eslint/no-explicit-any
   const o = JSON.parse(exportLibrary(cards, [exp]))
   mutate?.(o)
   return JSON.stringify(o)
@@ -26,11 +33,14 @@ describe('round trip', () => {
     expect(back.structure?.data_url.startsWith('data:image/png;base64,')).toBe(true)
   })
   it('works through the real database (export from one, import into another)', async () => {
-    const a = new SafeMixDB('io-a'); await seedDemo(a); await a.experiments.put(exp)
+    const a = new SafeMixDB('io-a')
+    await seedDemo(a)
+    await a.experiments.put(exp)
     const text = exportLibrary(await a.cards.toArray(), await a.experiments.toArray())
     const b = new SafeMixDB('io-b')
     const parsed = parseLibraryFile(text)
-    await b.cards.bulkPut(parsed.cards); await b.experiments.bulkPut(parsed.experiments)
+    await b.cards.bulkPut(parsed.cards)
+    await b.experiments.bulkPut(parsed.experiments)
     expect(await b.cards.count()).toBe(5)
     expect((await b.experiments.get('exp-1'))?.card_ids).toEqual(exp.card_ids)
   })
@@ -40,29 +50,97 @@ describe('rejects bad files with a clear message', () => {
   const bad = (text: string, msg: RegExp) => expect(() => parseLibraryFile(text)).toThrow(msg)
   it('not JSON', () => bad('hello', /not valid JSON/))
   it('wrong kind of JSON', () => bad('{"a":1}', /not a SafeMix library file/))
-  it('newer version', () => bad(file((o) => { o.version = 99 }), /newer version/))
-  it('cards that are not a list', () => bad(file((o) => { o.cards = {} }), /no list of cards/))
-  it('a card without an id', () => bad(file((o) => { delete o.cards[0].id }), /id is missing/))
-  it('a javascript: link', () => bad(file((o) => { o.cards[0].fields.name.source_url = 'javascript:alert(1)' }), /not an https/))
-  it('an http: link', () => bad(file((o) => { o.cards[0].fields.name.source_url = 'http://example.com' }), /not an https/))
-  it('a picture that is not a PNG data URL', () => bad(file((o) => { o.cards[0].structure.data_url = 'https://evil.example/x.png' }), /not a PNG/))
-  it('an SVG data URL', () => bad(file((o) => { o.cards[0].structure.data_url = 'data:image/svg+xml;base64,PHN2Zz4=' }), /not a PNG/))
+  it('newer version', () =>
+    bad(
+      file((o) => {
+        o.version = 99
+      }),
+      /newer version/,
+    ))
+  it('cards that are not a list', () =>
+    bad(
+      file((o) => {
+        o.cards = {}
+      }),
+      /no list of cards/,
+    ))
+  it('a card without an id', () =>
+    bad(
+      file((o) => {
+        delete o.cards[0].id
+      }),
+      /id is missing/,
+    ))
+  it('a javascript: link', () =>
+    bad(
+      file((o) => {
+        o.cards[0].fields.name.source_url = 'javascript:alert(1)'
+      }),
+      /not an https/,
+    ))
+  it('an http: link', () =>
+    bad(
+      file((o) => {
+        o.cards[0].fields.name.source_url = 'http://example.com'
+      }),
+      /not an https/,
+    ))
+  it('a picture that is not a PNG data URL', () =>
+    bad(
+      file((o) => {
+        o.cards[0].structure.data_url = 'https://evil.example/x.png'
+      }),
+      /not a PNG/,
+    ))
+  it('an SVG data URL', () =>
+    bad(
+      file((o) => {
+        o.cards[0].structure.data_url = 'data:image/svg+xml;base64,PHN2Zz4='
+      }),
+      /not a PNG/,
+    ))
   it('an unknown source or status', () => {
-    bad(file((o) => { o.cards[0].fields.name.source = 'wikipedia' }), /unknown value/)
-    bad(file((o) => { o.cards[0].fields.name.status = 'maybe' }), /unknown value/)
+    bad(
+      file((o) => {
+        o.cards[0].fields.name.source = 'wikipedia'
+      }),
+      /unknown value/,
+    )
+    bad(
+      file((o) => {
+        o.cards[0].fields.name.status = 'maybe'
+      }),
+      /unknown value/,
+    )
   })
-  it('a value that is not text', () => bad(file((o) => { o.cards[0].fields.name.value = { x: 1 } }), /not valid text/))
+  it('a value that is not text', () =>
+    bad(
+      file((o) => {
+        o.cards[0].fields.name.value = { x: 1 }
+      }),
+      /not valid text/,
+    ))
 })
 
 describe('safety of what is kept', () => {
   it('drops unknown keys and fields', () => {
-    const back = parseLibraryFile(file((o) => { o.cards[0].evil = '<script>'; o.cards[0].fields.hacked = o.cards[0].fields.name; o.cards[0].fields.name.extra = 1 }))
+    const back = parseLibraryFile(
+      file((o) => {
+        o.cards[0].evil = '<script>'
+        o.cards[0].fields.hacked = o.cards[0].fields.name
+        o.cards[0].fields.name.extra = 1
+      }),
+    )
     expect(back.cards[0]).not.toHaveProperty('evil')
     expect(back.cards[0].fields).not.toHaveProperty('hacked')
     expect(back.cards[0].fields.name).not.toHaveProperty('extra')
   })
   it('ImportError is what the screen shows', () => {
-    try { parseLibraryFile('x') } catch (e) { expect(e).toBeInstanceOf(ImportError) }
+    try {
+      parseLibraryFile('x')
+    } catch (e) {
+      expect(e).toBeInstanceOf(ImportError)
+    }
   })
 })
 

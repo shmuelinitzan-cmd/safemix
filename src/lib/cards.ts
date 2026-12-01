@@ -26,7 +26,13 @@ export interface SdsCitation {
 
 // A person edits a value. It becomes origin "user"; what the source said is kept.
 // With an SDS citation the value is recorded as coming from the supplier SDS.
-export function editField(card: ChemicalCard, key: FieldKey, value: string, note?: string, sds?: SdsCitation): ChemicalCard {
+export function editField(
+  card: ChemicalCard,
+  key: FieldKey,
+  value: string,
+  note?: string,
+  sds?: SdsCitation,
+): ChemicalCard {
   const old = card.fields[key]
   const trimmed = value.trim()
   const fields = { ...card.fields }
@@ -60,7 +66,11 @@ export function editField(card: ChemicalCard, key: FieldKey, value: string, note
 // exposure hazards of the PURE compound do not apply to the solution, so they are left
 // empty, to be typed in from the supplier SDS of the solution.
 const CARRY_TO_SOLUTION: FieldKey[] = ['formula', 'mw', 'waste_container']
-const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
 
 export function makeSolutionCard(pure: ChemicalCard, concentration: string): ChemicalCard {
   const conc = concentration.trim()
@@ -71,13 +81,24 @@ export function makeSolutionCard(pure: ChemicalCard, concentration: string): Che
   for (const k of CARRY_TO_SOLUTION) if (pure.fields[k]) fields[k] = { ...pure.fields[k]!, status: 'pending' }
   if (fields.mw) fields.mw = { ...fields.mw, note: 'MW of the dissolved compound.' }
   fields.name = {
-    value: `${pureName}, ${conc}`, source: 'user', origin: 'user', status: 'pending', retrieved_at: now,
-    source_url: '', note: `Solution card made from "${pureName}".`,
+    value: `${pureName}, ${conc}`,
+    source: 'user',
+    origin: 'user',
+    status: 'pending',
+    retrieved_at: now,
+    source_url: '',
+    note: `Solution card made from "${pureName}".`,
   }
   return {
     id: `${pure.id}-sol-${slugify(conc) || 'solution'}`,
-    cas: pure.cas, pubchem_cid: pure.pubchem_cid, structure: pure.structure && { ...pure.structure, status: 'pending' },
-    concentration: conc, parent_id: pure.id, created_at: now, updated_at: now, fields,
+    cas: pure.cas,
+    pubchem_cid: pure.pubchem_cid,
+    structure: pure.structure && { ...pure.structure, status: 'pending' },
+    concentration: conc,
+    parent_id: pure.id,
+    created_at: now,
+    updated_at: now,
+    fields,
   }
 }
 
@@ -99,15 +120,19 @@ export const isFullyApproved = (card: ChemicalCard) =>
 export function matches(card: ChemicalCard, query: string): boolean {
   const q = query.trim().toLowerCase()
   if (!q) return true
-  return [card.fields.name?.value, card.fields.formula?.value, card.cas?.value]
-    .some((v) => v?.toLowerCase().includes(q))
+  return [card.fields.name?.value, card.fields.formula?.value, card.cas?.value].some((v) =>
+    v?.toLowerCase().includes(q),
+  )
 }
 
 // NFPA 704 diamond: colours are fixed by the standard (blue health, red fire, yellow reactivity).
 export const NFPA_COLORS = { health: '#2563eb', fire: '#dc2626', reactivity: '#facc15', special: '#ffffff' } as const
 
 // `reference` names the book a correction was checked against, when that is documented.
-export type CorrectionTable = Record<string, Partial<Record<FieldKey, { value: string; note: string; reference?: string }>>>
+export type CorrectionTable = Record<
+  string,
+  Partial<Record<FieldKey, { value: string; note: string; reference?: string }>>
+>
 
 // Manual corrections by CAS, each made by Nitzan after checking a handbook.
 export function applyCorrections(card: ChemicalCard, table: CorrectionTable, date: string): ChemicalCard {
@@ -118,8 +143,14 @@ export function applyCorrections(card: ChemicalCard, table: CorrectionTable, dat
   for (const [key, fix] of Object.entries(fixes) as [FieldKey, { value: string; note: string }][]) {
     const old = fields[key] as Field | undefined
     fields[key] = {
-      value: fix.value, source: 'user', origin: 'user', status: 'pending', retrieved_at: date,
-      source_url: old?.source_url ?? '', note: fix.note, source_value: old?.value,
+      value: fix.value,
+      source: 'user',
+      origin: 'user',
+      status: 'pending',
+      retrieved_at: date,
+      source_url: old?.source_url ?? '',
+      note: fix.note,
+      source_value: old?.value,
     }
   }
   return { ...card, fields }

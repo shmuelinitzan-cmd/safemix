@@ -13,11 +13,23 @@ import ExperimentTable from '../components/ExperimentTable.tsx'
 import NfpaDiamond from '../components/NfpaDiamond.tsx'
 import CardScreen from '../screens/CardScreen.tsx'
 
-const cardWith = (raw: string) => cardFromLookup(parseRecord({
-  RecordNumber: 1, RecordTitle: 'T', Reference: [],
-  Section: [{ TOCHeading: 'NFPA Hazard Classification', Information: [
-    { Name: 'NFPA Fire Rating', Value: { StringWithMarkup: [{ String: raw }] } }] }],
-}, '2026-01-01'))
+const cardWith = (raw: string) =>
+  cardFromLookup(
+    parseRecord(
+      {
+        RecordNumber: 1,
+        RecordTitle: 'T',
+        Reference: [],
+        Section: [
+          {
+            TOCHeading: 'NFPA Hazard Classification',
+            Information: [{ Name: 'NFPA Fire Rating', Value: { StringWithMarkup: [{ String: raw }] } }],
+          },
+        ],
+      },
+      '2026-01-01',
+    ),
+  )
 const card = approveCard(cardWith('1-2'))
 const diamond = (c: typeof card) => renderToStaticMarkup(createElement(NfpaDiamond, { card: c }))
 
@@ -36,7 +48,9 @@ describe('an unread NFPA entry', () => {
   })
   it('card screen', () => {
     const noop = async () => {}
-    const html = renderToStaticMarkup(createElement(CardScreen, { card, saved: true, onSave: noop, onDelete: noop, onBack: () => {} }))
+    const html = renderToStaticMarkup(
+      createElement(CardScreen, { card, saved: true, onSave: noop, onDelete: noop, onBack: () => {} }),
+    )
     expect(html).toContain('Not verified')
     expect(html).toContain('Shown as PubChem wrote it.')
   })
@@ -59,17 +73,37 @@ describe('an unread NFPA entry', () => {
 })
 
 describe('GHS stays in the table when an NFPA rating could not be read', () => {
-  const both = (fire: string) => cardFromLookup(parseRecord({
-    RecordNumber: 1, RecordTitle: 'T', Reference: [],
-    Section: [
-      { TOCHeading: 'NFPA Hazard Classification', Information: [{ Name: 'NFPA Fire Rating', Value: { StringWithMarkup: [{ String: fire }] } }] },
-      { TOCHeading: 'GHS Classification', Information: [{ Name: 'GHS Hazard Statements', Value: { StringWithMarkup: [{ String: 'H225 (100%): fake summary-only hazard [Danger Fake]' }] } }] },
-    ],
-  }, '2026-01-01'))
+  const both = (fire: string) =>
+    cardFromLookup(
+      parseRecord(
+        {
+          RecordNumber: 1,
+          RecordTitle: 'T',
+          Reference: [],
+          Section: [
+            {
+              TOCHeading: 'NFPA Hazard Classification',
+              Information: [{ Name: 'NFPA Fire Rating', Value: { StringWithMarkup: [{ String: fire }] } }],
+            },
+            {
+              TOCHeading: 'GHS Classification',
+              Information: [
+                {
+                  Name: 'GHS Hazard Statements',
+                  Value: { StringWithMarkup: [{ String: 'H225 (100%): fake summary-only hazard [Danger Fake]' }] },
+                },
+              ],
+            },
+          ],
+        },
+        '2026-01-01',
+      ),
+    )
   const unread = both('1-2')
   const read = both('2')
   const table = (c: typeof unread) => renderToStaticMarkup(createElement(ExperimentTable, { cards: [c] }))
-  const pdf = async (c: typeof unread) => new TextDecoder('latin1').decode(await buildExperimentPdf('T', [c], '2026-01-01'))
+  const pdf = async (c: typeof unread) =>
+    new TextDecoder('latin1').decode(await buildExperimentPdf('T', [c], '2026-01-01'))
 
   it('screen: the NFPA text, and the GHS cell on a second line', () => {
     const html = table(unread)

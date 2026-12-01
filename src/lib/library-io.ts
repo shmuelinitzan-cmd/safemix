@@ -18,7 +18,13 @@ export interface LibraryFile {
 }
 
 export function exportLibrary(cards: ChemicalCard[], experiments: Experiment[], now = new Date()): string {
-  const file: LibraryFile = { format: LIBRARY_FORMAT, version: LIBRARY_VERSION, exported_at: now.toISOString(), cards, experiments }
+  const file: LibraryFile = {
+    format: LIBRARY_FORMAT,
+    version: LIBRARY_VERSION,
+    exported_at: now.toISOString(),
+    cards,
+    experiments,
+  }
   return JSON.stringify(file, null, 1)
 }
 
@@ -62,7 +68,8 @@ function field(x: unknown, what: string): Field {
     if (v !== undefined) f[k] = v
   }
   if (x.unverified === true) f.unverified = true
-  if (x.quantity !== undefined) f.quantity = oneOf(x.quantity, ['relative_density'], `${what} quantity`) as 'relative_density'
+  if (x.quantity !== undefined)
+    f.quantity = oneOf(x.quantity, ['relative_density'], `${what} quantity`) as 'relative_density'
   return f
 }
 
@@ -71,8 +78,11 @@ function structure(x: unknown, what: string): Structure {
   const data_url = str(x.data_url, `${what} image`, 2_000_000)!
   if (!/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(data_url)) throw new ImportError(`${what} image is not a PNG.`)
   return {
-    data_url, source: 'pubchem', source_url: httpsUrl(x.source_url, `${what} link`),
-    retrieved_at: str(x.retrieved_at, `${what} date`, 40)!, status: oneOf(x.status, STATUSES, `${what} status`) as Structure['status'],
+    data_url,
+    source: 'pubchem',
+    source_url: httpsUrl(x.source_url, `${what} link`),
+    retrieved_at: str(x.retrieved_at, `${what} date`, 40)!,
+    status: oneOf(x.status, STATUSES, `${what} status`) as Structure['status'],
   }
 }
 
@@ -85,13 +95,15 @@ export function validateCard(x: unknown, index: number): ChemicalCard {
   const fields: ChemicalCard['fields'] = {}
   for (const k of FIELD_KEYS) if (x.fields[k] !== undefined) fields[k] = field(x.fields[k], `${what} ${k}`)
   const card: ChemicalCard = {
-    id, fields,
+    id,
+    fields,
     created_at: str(x.created_at, `${what} created date`, 40)!,
     updated_at: str(x.updated_at, `${what} updated date`, 40)!,
   }
   if (x.cas !== undefined) card.cas = field(x.cas, `${what} CAS`)
   if (x.pubchem_cid !== undefined) {
-    if (typeof x.pubchem_cid !== 'number' || !Number.isInteger(x.pubchem_cid)) throw new ImportError(`${what} PubChem id is not a number.`)
+    if (typeof x.pubchem_cid !== 'number' || !Number.isInteger(x.pubchem_cid))
+      throw new ImportError(`${what} PubChem id is not a number.`)
     card.pubchem_cid = x.pubchem_cid
   }
   if (x.structure !== undefined) card.structure = structure(x.structure, `${what} picture`)
@@ -104,7 +116,8 @@ export function validateCard(x: unknown, index: number): ChemicalCard {
 export function validateExperiment(x: unknown, index: number): Experiment {
   const what = `Experiment ${index + 1}`
   if (!isObj(x)) throw new ImportError(`${what} is not valid.`)
-  if (!Array.isArray(x.card_ids) || x.card_ids.length > 500) throw new ImportError(`${what} has no valid chemical list.`)
+  if (!Array.isArray(x.card_ids) || x.card_ids.length > 500)
+    throw new ImportError(`${what} has no valid chemical list.`)
   return {
     id: str(x.id, `${what} id`, 200)!,
     name: str(x.name, `${what} name`, 300)!,
@@ -116,9 +129,14 @@ export function validateExperiment(x: unknown, index: number): Experiment {
 
 export function parseLibraryFile(text: string): { cards: ChemicalCard[]; experiments: Experiment[] } {
   let raw: unknown
-  try { raw = JSON.parse(text) } catch { throw new ImportError('This file is not valid JSON.') }
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    throw new ImportError('This file is not valid JSON.')
+  }
   if (!isObj(raw) || raw.format !== LIBRARY_FORMAT) throw new ImportError('This is not a SafeMix library file.')
-  if (typeof raw.version !== 'number' || raw.version > LIBRARY_VERSION) throw new ImportError('This file was made by a newer version of SafeMix.')
+  if (typeof raw.version !== 'number' || raw.version > LIBRARY_VERSION)
+    throw new ImportError('This file was made by a newer version of SafeMix.')
   if (!Array.isArray(raw.cards)) throw new ImportError('The file has no list of cards.')
   const experiments = raw.experiments === undefined ? [] : raw.experiments
   if (!Array.isArray(experiments)) throw new ImportError('The experiments list is not valid.')

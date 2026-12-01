@@ -7,7 +7,14 @@ import { db, seedDemo } from './lib/db.ts'
 import { lookup } from './lib/pubchem.ts'
 import { cardFromLookup } from './lib/cards.ts'
 import { attachStructure } from './lib/structure.ts'
-import { exportLibrary, ImportError, MAX_IMPORT_BYTES, parseLibraryFile, planImport, type ImportPlan } from './lib/library-io.ts'
+import {
+  exportLibrary,
+  ImportError,
+  MAX_IMPORT_BYTES,
+  parseLibraryFile,
+  planImport,
+  type ImportPlan,
+} from './lib/library-io.ts'
 import { downloadFile } from './lib/download.ts'
 import type { ChemicalCard } from './types/card.ts'
 import type { Experiment } from './types/experiment.ts'
@@ -31,7 +38,15 @@ export default function App() {
     seedDemo()
       .catch(() => setError(STORAGE_ERROR))
       .finally(() => {
-        subs.push(liveQuery(() => db.cards.toArray()).subscribe({ next: setCards, error: () => { setError(STORAGE_ERROR); setCards([]) } }))
+        subs.push(
+          liveQuery(() => db.cards.toArray()).subscribe({
+            next: setCards,
+            error: () => {
+              setError(STORAGE_ERROR)
+              setCards([])
+            },
+          }),
+        )
         subs.push(liveQuery(() => db.experiments.toArray()).subscribe({ next: setExperiments, error: () => {} }))
       })
     return () => subs.forEach((s) => s.unsubscribe())
@@ -45,11 +60,19 @@ export default function App() {
 
   const newExperiment = () => {
     const now = new Date().toISOString().slice(0, 10)
-    setView({ type: 'experiment', saved: false, experiment: { id: newId(), name: 'New experiment', card_ids: [], created_at: now, updated_at: now } })
+    setView({
+      type: 'experiment',
+      saved: false,
+      experiment: { id: newId(), name: 'New experiment', card_ids: [], created_at: now, updated_at: now },
+    })
   }
 
   const exportAll = () =>
-    downloadFile(`safemix-library-${new Date().toISOString().slice(0, 10)}.json`, exportLibrary(cards ?? [], experiments), 'application/json')
+    downloadFile(
+      `safemix-library-${new Date().toISOString().slice(0, 10)}.json`,
+      exportLibrary(cards ?? [], experiments),
+      'application/json',
+    )
 
   const importFile = async (file: File): Promise<ImportPlan> => {
     if (file.size > MAX_IMPORT_BYTES) throw new ImportError('This file is too large to be a SafeMix library.')
@@ -70,31 +93,55 @@ export default function App() {
       </header>
       <main className={`mx-auto px-4 py-6 ${view.type === 'experiment' ? 'max-w-7xl' : 'max-w-5xl'}`}>
         {view.type === 'library' && (
-          <Library cards={cards} experiments={experiments} error={error} onLookup={lookupChemical}
+          <Library
+            cards={cards}
+            experiments={experiments}
+            error={error}
+            onLookup={lookupChemical}
             onOpen={(card) => setView({ type: 'card', card, saved: true })}
             onNewExperiment={newExperiment}
             onOpenExperiment={(experiment) => setView({ type: 'experiment', experiment, saved: true })}
-            onExportAll={exportAll} onImportFile={importFile} onApplyImport={applyImport} />
+            onExportAll={exportAll}
+            onImportFile={importFile}
+            onApplyImport={applyImport}
+          />
         )}
         {view.type === 'card' && (
-          <CardScreen key={view.card.id} card={view.card} saved={view.saved}
-            onSave={async (c) => { await db.cards.put(c); setView({ type: 'card', card: c, saved: true }) }}
+          <CardScreen
+            key={view.card.id}
+            card={view.card}
+            saved={view.saved}
+            onSave={async (c) => {
+              await db.cards.put(c)
+              setView({ type: 'card', card: c, saved: true })
+            }}
             onDelete={(id) => db.cards.delete(id)}
             onBack={() => setView({ type: 'library' })}
             onOpenDraft={(c) => {
               const existing = cards?.find((x) => x.id === c.id)
-              setView(existing ? { type: 'card', card: existing, saved: true } : { type: 'card', card: c, saved: false })
-            }} />
+              setView(
+                existing ? { type: 'card', card: existing, saved: true } : { type: 'card', card: c, saved: false },
+              )
+            }}
+          />
         )}
         {view.type === 'experiment' && (
-          <ExperimentScreen key={view.experiment.id} experiment={view.experiment} saved={view.saved} library={cards ?? []}
-            onSave={async (e) => { await db.experiments.put(e) }}
+          <ExperimentScreen
+            key={view.experiment.id}
+            experiment={view.experiment}
+            saved={view.saved}
+            library={cards ?? []}
+            onSave={async (e) => {
+              await db.experiments.put(e)
+            }}
             onDelete={(id) => db.experiments.delete(id)}
-            onBack={() => setView({ type: 'library' })} />
+            onBack={() => setView({ type: 'library' })}
+          />
         )}
       </main>
       <footer className="mx-auto max-w-5xl px-4 pb-6 text-xs text-slate-500">
-        SafeMix produces draft safety cards for education and lab organisation. It is not a legally valid SDS and does not replace the supplier's sheet or the lab safety officer.
+        SafeMix produces draft safety cards for education and lab organisation. It is not a legally valid SDS and does
+        not replace the supplier's sheet or the lab safety officer.
       </footer>
     </div>
   )

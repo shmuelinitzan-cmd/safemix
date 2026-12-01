@@ -55,7 +55,8 @@ async function readJson(res: Response): Promise<Json> {
 export async function fetchCids(nameOrCas: string): Promise<number[]> {
   const res = await get(`${PUG}/compound/name/${encodeURIComponent(nameOrCas.trim())}/cids/JSON`)
   if (res.status === 404) throw new PubChemNotFoundError(`PubChem could not find "${nameOrCas}" (HTTP 404).`)
-  if (!res.ok) throw new PubChemUnavailableError(`PubChem is unavailable right now (HTTP ${res.status}). Try again later.`)
+  if (!res.ok)
+    throw new PubChemUnavailableError(`PubChem is unavailable right now (HTTP ${res.status}). Try again later.`)
   const list: unknown = (await readJson(res))?.IdentifierList?.CID
   const cids = Array.isArray(list) ? list.filter((c): c is number => typeof c === 'number' && c > 0) : []
   if (!cids.length) throw new PubChemNotFoundError(`PubChem returned no compound for "${nameOrCas}".`)
@@ -72,7 +73,8 @@ export async function fetchRecord(cid: number): Promise<Json> {
   if (!res.ok) throw new PubChemUnavailableError(`PubChem record ${cid} failed (HTTP ${res.status}).`)
   const record = (await readJson(res))?.Record
   // Without its number and title there is nothing to make a card from.
-  if (!record?.RecordNumber || !String(record.RecordTitle ?? '').trim()) throw new Error(`PubChem returned an empty or incomplete record for CID ${cid}.`)
+  if (!record?.RecordNumber || !String(record.RecordTitle ?? '').trim())
+    throw new Error(`PubChem returned an empty or incomplete record for CID ${cid}.`)
   return record
 }
 
@@ -113,13 +115,19 @@ function makeField(record: Json, cid: number, heading: string, info: Json, value
 //  Other fields (e.g. vapour pressure) always take the first listed value.
 const QUAL = '(?:(?:greater|less|more) than\\s+|>=?\\s*|<=?\\s*|about\\s+|approx\\.?\\s+)?'
 export const IN_CELSIUS = new RegExp(`^\\s*${QUAL}-?\\d+(?:\\.\\d+)?\\s*°\\s?C\\b`, 'i')
-export const IN_G_PER_ML = new RegExp(`^\\s*${QUAL}\\d+(?:\\.\\d+)?\\s*g\\s?/\\s?(?:mL|cm³|cm3|cu\\.? cm|cc)(?![\\w])`, 'i')
+export const IN_G_PER_ML = new RegExp(
+  `^\\s*${QUAL}\\d+(?:\\.\\d+)?\\s*g\\s?/\\s?(?:mL|cm³|cm3|cu\\.? cm|cc)(?![\\w])`,
+  'i',
+)
 // A bare leading number (optionally after "Relative density (water = 1):") has no unit.
-export const BARE_RELATIVE = /^\s*(?:relative density[^:]*:\s*)?(?:(?:greater|less|more) than\s+|>=?\s*|<=?\s*)?\d+(?:\.\d+)?(?![\d.])(?!\s*(?!at\b)[a-zA-Z°%/])/i
+export const BARE_RELATIVE =
+  /^\s*(?:relative density[^:]*:\s*)?(?:(?:greater|less|more) than\s+|>=?\s*|<=?\s*)?\d+(?:\.\d+)?(?![\d.])(?!\s*(?!at\b)[a-zA-Z°%/])/i
 
 function pickValue(record: Json, cid: number, heading: string, date: string, inUnit?: RegExp): Field | undefined {
   const infos: Json[] = findSection(record.Section, heading)?.Information ?? []
-  const texts = infos.map((info) => ({ info, v: text(info)?.trim() })).filter((x): x is { info: Json; v: string } => !!x.v)
+  const texts = infos
+    .map((info) => ({ info, v: text(info)?.trim() }))
+    .filter((x): x is { info: Json; v: string } => !!x.v)
   const hit = (inUnit && texts.find((x) => inUnit.test(x.v))) || texts[0]
   return hit && makeField(record, cid, heading, hit.info, hit.v, date)
 }
@@ -136,7 +144,8 @@ function density(record: Json, cid: number, date: string): Field | undefined {
 
 function molecularWeight(record: Json, cid: number, date: string): Field | undefined {
   const heading = 'Molecular Weight'
-  const valueOf = (i: Json): string | undefined => text(i) ?? (i.Value?.Number?.[0] !== undefined ? String(i.Value.Number[0]) : undefined)
+  const valueOf = (i: Json): string | undefined =>
+    text(i) ?? (i.Value?.Number?.[0] !== undefined ? String(i.Value.Number[0]) : undefined)
   const info = findSection(record.Section, heading)?.Information?.find(valueOf) // the first entry that is not blank
   if (!info) return
   const v = valueOf(info)!
@@ -217,8 +226,11 @@ function ghsOrigin(record: Json, info: Json): string {
 }
 
 const H_CODE = 'H\\d{3}[A-Za-z]*'
-const GHS_LINE = new RegExp(`^(${H_CODE}(?:\\s*\\+\\s*${H_CODE})*)(?:\\s*\\((>\\s*)?(\\d+(?:\\.\\d+)?)%\\))?:\\s*([^[]+?)\\s*(?:\\[(Danger|Warning)?|$)`)
-const GHS_UNREAD_NOTE = ' Includes text SafeMix could not read, shown as PubChem wrote it (reporting share not checked).'
+const GHS_LINE = new RegExp(
+  `^(${H_CODE}(?:\\s*\\+\\s*${H_CODE})*)(?:\\s*\\((>\\s*)?(\\d+(?:\\.\\d+)?)%\\))?:\\s*([^[]+?)\\s*(?:\\[(Danger|Warning)?|$)`,
+)
+const GHS_UNREAD_NOTE =
+  ' Includes text SafeMix could not read, shown as PubChem wrote it (reporting share not checked).'
 
 export interface GhsStatement {
   code: string // as written, e.g. "H319" or "H302+H332"
@@ -246,13 +258,20 @@ function readGhsLine(line: string): GhsStatement | undefined {
 
 // `notHazard` holds the entry's lines that say it is not classified; `hasCodes` tells whether
 // any line of the entry mentions a hazard code, kept or not.
-export function ghsStatements(record: Json): { info: Json; statements: GhsStatement[]; notHazard: string[]; hasCodes: boolean } | undefined {
-  const infos: Json[] = (findSection(record.Section, 'GHS Classification')?.Information ?? []).filter((i: Json) => i.Name === 'GHS Hazard Statements')
+export function ghsStatements(
+  record: Json,
+): { info: Json; statements: GhsStatement[]; notHazard: string[]; hasCodes: boolean } | undefined {
+  const infos: Json[] = (findSection(record.Section, 'GHS Classification')?.Information ?? []).filter(
+    (i: Json) => i.Name === 'GHS Hazard Statements',
+  )
   if (!infos.length) return
   const isEcha = (i: Json) => sourceName(record, i) === ECHA_NAME
   const info = infos.find(isEcha) ?? infos[0]
   const lines: string[] = info.Value?.StringWithMarkup?.map((x: Json) => x.String as string) ?? []
-  const statements = lines.filter((l) => !isNotAHazard(l)).map(readGhsLine).filter((s): s is GhsStatement => !!s)
+  const statements = lines
+    .filter((l) => !isNotAHazard(l))
+    .map(readGhsLine)
+    .filter((s): s is GhsStatement => !!s)
   const notHazard = lines.filter(isNotAHazard).map((l) => l.trim())
   return { info, statements, notHazard, hasCodes: lines.some((l) => new RegExp(H_CODE).test(l)) }
 }
@@ -271,7 +290,11 @@ function ghsRoute(record: Json, cid: number, key: keyof typeof GHS_ROUTES, date:
 // The signal word is the strongest one among the KEPT statements ("Danger" over "Warning"),
 // not PubChem's overall "Signal" line, which also counts minority notifications.
 export function ghsSignal(statements: GhsStatement[]): 'Danger' | 'Warning' | undefined {
-  return statements.some((s) => s.signal === 'Danger') ? 'Danger' : statements.some((s) => s.signal === 'Warning') ? 'Warning' : undefined
+  return statements.some((s) => s.signal === 'Danger')
+    ? 'Danger'
+    : statements.some((s) => s.signal === 'Warning')
+      ? 'Warning'
+      : undefined
 }
 
 // All kept GHS statements in one value, for the NFPA columns when there is no NFPA rating.
@@ -308,8 +331,13 @@ export function parseRecord(record: Json, date: string): PubChemResult {
   const cid: number = record.RecordNumber
   const f: Partial<Record<FieldKey, Field | undefined>> = {
     name: {
-      value: record.RecordTitle, source: 'pubchem', retrieved_at: date, origin: 'source', status: 'pending',
-      source_url: `https://pubchem.ncbi.nlm.nih.gov/compound/${cid}`, upstream: 'PubChem record title',
+      value: record.RecordTitle,
+      source: 'pubchem',
+      retrieved_at: date,
+      origin: 'source',
+      status: 'pending',
+      source_url: `https://pubchem.ncbi.nlm.nih.gov/compound/${cid}`,
+      upstream: 'PubChem record title',
     },
     formula: firstText(record, cid, 'Molecular Formula', date),
     mw: molecularWeight(record, cid, date),
@@ -334,7 +362,11 @@ export function parseRecord(record: Json, date: string): PubChemResult {
     const s = suggestWaste(f.formula.value)
     waste_reason = s.reason
     f.waste_container = {
-      value: s.category, source: 'app', retrieved_at: date, origin: 'rule', status: 'pending',
+      value: s.category,
+      source: 'app',
+      retrieved_at: date,
+      origin: 'rule',
+      status: 'pending',
       source_url: 'https://github.com/shmuelinitzan-cmd/safemix/blob/main/src/lib/waste.ts',
     }
   }
@@ -347,7 +379,11 @@ export function parseRecord(record: Json, date: string): PubChemResult {
   const override = cas ? WASTE_OVERRIDES[cas.value] : undefined
   if (override)
     f.waste_container = {
-      value: override, source: 'user', retrieved_at: date, origin: 'user', status: 'pending',
+      value: override,
+      source: 'user',
+      retrieved_at: date,
+      origin: 'user',
+      status: 'pending',
       source_url: 'https://github.com/shmuelinitzan-cmd/safemix/blob/main/src/lib/waste.ts',
     }
 

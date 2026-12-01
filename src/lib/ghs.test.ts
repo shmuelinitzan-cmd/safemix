@@ -15,7 +15,11 @@ import iodoformJson from './__fixtures__/iodoform.json?raw'
 //   not safety data about any chemical. It names the ECHA source only because the parsing rule
 //   depends on that source name.
 const swm = (lines: string[]) => ({ Value: { StringWithMarkup: lines.map((String) => ({ String })) } })
-const ghsEntry = (ReferenceNumber: number, lines: string[]) => ({ Name: 'GHS Hazard Statements', ReferenceNumber, ...swm(lines) })
+const ghsEntry = (ReferenceNumber: number, lines: string[]) => ({
+  Name: 'GHS Hazard Statements',
+  ReferenceNumber,
+  ...swm(lines),
+})
 
 // Real: the whole ECHA entry (reference 22) of iodoform.json, word for word.
 const IODOFORM_ECHA = [
@@ -37,16 +41,26 @@ const IODOFORM_NITE = [
 ]
 function iodoformRecord() {
   return {
-    RecordNumber: 6374, RecordTitle: 'Iodoform',
-    Reference: [{ ReferenceNumber: 22, SourceName: 'European Chemicals Agency (ECHA)' }, { ReferenceNumber: 48, SourceName: 'NITE-CMC' }],
-    Section: [{ TOCHeading: 'GHS Classification', Information: [ghsEntry(22, IODOFORM_ECHA), ghsEntry(48, IODOFORM_NITE)] }],
+    RecordNumber: 6374,
+    RecordTitle: 'Iodoform',
+    Reference: [
+      { ReferenceNumber: 22, SourceName: 'European Chemicals Agency (ECHA)' },
+      { ReferenceNumber: 48, SourceName: 'NITE-CMC' },
+    ],
+    Section: [
+      { TOCHeading: 'GHS Classification', Information: [ghsEntry(22, IODOFORM_ECHA), ghsEntry(48, IODOFORM_NITE)] },
+    ],
   }
 }
 // Made up: an invented chemical whose ECHA entry holds `ghsLines`.
 function madeUpRecord(ghsLines: string[], extra: object[] = []) {
   return {
-    RecordNumber: 0, RecordTitle: 'MADE-UP test chemical',
-    Reference: [{ ReferenceNumber: 1, SourceName: 'European Chemicals Agency (ECHA)' }, { ReferenceNumber: 2, SourceName: 'MADE-UP source' }],
+    RecordNumber: 0,
+    RecordTitle: 'MADE-UP test chemical',
+    Reference: [
+      { ReferenceNumber: 1, SourceName: 'European Chemicals Agency (ECHA)' },
+      { ReferenceNumber: 2, SourceName: 'MADE-UP source' },
+    ],
     Section: [{ TOCHeading: 'GHS Classification', Information: [ghsEntry(1, ghsLines)] }, ...extra],
   }
 }
@@ -54,15 +68,21 @@ const MADE_UP_MAJORITY = 'H319 (80%): MADE-UP majority statement [Warning MADE-U
 const MADE_UP_MINORITY = 'H372 (20%): MADE-UP minority statement [Danger MADE-UP class]'
 
 // The "real" entries above must stay exactly what the saved iodoform record has.
-it('the iodoform entries are the saved record\'s entries, word for word', () => {
+it("the iodoform entries are the saved record's entries, word for word", () => {
   const saved = JSON.parse(iodoformJson).Record
-  const find = (list: any[] | undefined): any[] => (list ?? []).flatMap((x) => // eslint-disable-line @typescript-eslint/no-explicit-any
-    [...(x.TOCHeading === 'GHS Classification' ? x.Information : []), ...find(x.Section)])
-  const entry = (ref: number) => find(saved.Section).find((i) => i.Name === 'GHS Hazard Statements' && i.ReferenceNumber === ref)
-    .Value.StringWithMarkup.map((x: { String: string }) => x.String)
+  const find = (list: any[] | undefined): any[] =>
+    (list ?? []).flatMap((x) =>
+      // eslint-disable-line @typescript-eslint/no-explicit-any
+      [...(x.TOCHeading === 'GHS Classification' ? x.Information : []), ...find(x.Section)],
+    )
+  const entry = (ref: number) =>
+    find(saved.Section)
+      .find((i) => i.Name === 'GHS Hazard Statements' && i.ReferenceNumber === ref)
+      .Value.StringWithMarkup.map((x: { String: string }) => x.String)
   expect(entry(22)).toEqual(IODOFORM_ECHA)
   expect(entry(48)).toEqual(IODOFORM_NITE)
-  const ref = (n: number) => saved.Reference.find((r: { ReferenceNumber: number }) => r.ReferenceNumber === n).SourceName
+  const ref = (n: number) =>
+    saved.Reference.find((r: { ReferenceNumber: number }) => r.ReferenceNumber === n).SourceName
   expect([ref(22), ref(48)]).toEqual(['European Chemicals Agency (ECHA)', 'NITE-CMC'])
 })
 
@@ -108,19 +128,30 @@ describe('GHS fallback for exposure columns', () => {
   })
   it('ICSC symptoms win over GHS when both exist', () => {
     const MADE_UP_SYMPTOMS = 'MADE-UP eye symptoms.'
-    const icsc = { TOCHeading: 'Signs and Symptoms', Information: [{ Name: 'Eye Exposure', ReferenceNumber: 2, ...swm([MADE_UP_SYMPTOMS]) }] }
-    expect(parseRecord(madeUpRecord([MADE_UP_MAJORITY], [icsc]), '2026-11-17').fields.exp_eyes?.value).toBe(MADE_UP_SYMPTOMS)
+    const icsc = {
+      TOCHeading: 'Signs and Symptoms',
+      Information: [{ Name: 'Eye Exposure', ReferenceNumber: 2, ...swm([MADE_UP_SYMPTOMS]) }],
+    }
+    expect(parseRecord(madeUpRecord([MADE_UP_MAJORITY], [icsc]), '2026-11-17').fields.exp_eyes?.value).toBe(
+      MADE_UP_SYMPTOMS,
+    )
   })
 })
 
 describe('display clean-up', () => {
   it('vapour pressure: picks the value closest to 20 °C', () => {
-    expect(vapourPressureForCard('40 mmHg at 41 °F ; 80.1 mmHg at 68 °F (NTP, 1992)'))
-      .toEqual({ shown: '80.1 mmHg at 68 °F', converted: '80.1 mmHg at 20 °C', from: '68 °F' })
+    expect(vapourPressureForCard('40 mmHg at 41 °F ; 80.1 mmHg at 68 °F (NTP, 1992)')).toEqual({
+      shown: '80.1 mmHg at 68 °F',
+      converted: '80.1 mmHg at 20 °C',
+      from: '68 °F',
+    })
   })
   it('vapour pressure: ICSC "kPa at 20 °C: 2 - 2.5" becomes a mmHg range', () => {
-    expect(vapourPressureForCard('Vapor pressure, kPa at 20 °C: 2 - 2.5'))
-      .toEqual({ shown: '2 - 2.5 kPa at 20 °C', converted: '15 - 18.8 mmHg at 20 °C', from: '2 - 2.5 kPa' })
+    expect(vapourPressureForCard('Vapor pressure, kPa at 20 °C: 2 - 2.5')).toEqual({
+      shown: '2 - 2.5 kPa at 20 °C',
+      converted: '15 - 18.8 mmHg at 20 °C',
+      from: '2 - 2.5 kPa',
+    })
   })
   it('tidies source notes', () => {
     expect(tidy('1 [mm Hg] @745 °C')).toBe('1 mmHg at 745 °C')
@@ -128,8 +159,11 @@ describe('display clean-up', () => {
     expect(temperatureForCard('Boiling point: 111 °C in solution').shown).toBe('111 °C in solution')
   })
   it('density: °F measuring temperature converted, number untouched', () => {
-    expect(densityForCard('4.008 at 68 °F (NTP, 1992) - Denser than water; will sink'))
-      .toEqual({ shown: '4.008 at 68 °F', converted: '4.008 at 20 °C', from: '68 °F' })
+    expect(densityForCard('4.008 at 68 °F (NTP, 1992) - Denser than water; will sink')).toEqual({
+      shown: '4.008 at 68 °F',
+      converted: '4.008 at 20 °C',
+      from: '68 °F',
+    })
   })
 })
 
@@ -146,7 +180,10 @@ describe('GHS shown when there is no NFPA rating', () => {
     expect(r.fields.ghs?.value).toBe('Danger: H272: MADE-UP statement A · H314: MADE-UP statement B')
   })
   it('signal word comes only from kept statements', () => {
-    const MADE_UP_MIXED = ['H315 (90%): MADE-UP statement D [Warning MADE-UP class]', 'H350 (5%): MADE-UP statement E [Danger MADE-UP class]']
+    const MADE_UP_MIXED = [
+      'H315 (90%): MADE-UP statement D [Warning MADE-UP class]',
+      'H350 (5%): MADE-UP statement E [Danger MADE-UP class]',
+    ]
     const w = parseRecord(madeUpRecord(MADE_UP_MIXED), '2026-11-17')
     expect(w.fields.ghs?.value).toBe('Warning: H315: MADE-UP statement D')
   })

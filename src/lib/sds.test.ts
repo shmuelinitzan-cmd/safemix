@@ -25,7 +25,9 @@ describe('values typed in from a supplier SDS', () => {
     expect(row.source).toBe(`Supplier SDS: ${SDS.citation}`)
   })
   it('drops a link that is not https', () => {
-    expect(editField(acetic, 'mp', 'X', undefined, { citation: 'A', url: 'javascript:alert(1)' }).fields.mp!.source_url).toBe('')
+    expect(
+      editField(acetic, 'mp', 'X', undefined, { citation: 'A', url: 'javascript:alert(1)' }).fields.mp!.source_url,
+    ).toBe('')
   })
   it('without a citation it is "Not verified"', () => {
     const h = editField(acetic, 'mp', 'X')
@@ -47,7 +49,15 @@ describe('solution cards', () => {
     expect(s.fields.mw!.value).toBe(acetic.fields.mw!.value)
   })
   it('survives JSON export and import', () => {
-    const back = parseLibrary(JSON.stringify({ format: LIBRARY_FORMAT, version: LIBRARY_VERSION, exported_at: '2026-11-17', cards: [s, editField(s, 'bp', '100 °C', undefined, SDS)], experiments: [] }))
+    const back = parseLibrary(
+      JSON.stringify({
+        format: LIBRARY_FORMAT,
+        version: LIBRARY_VERSION,
+        exported_at: '2026-11-17',
+        cards: [s, editField(s, 'bp', '100 °C', undefined, SDS)],
+        experiments: [],
+      }),
+    )
     expect(back.cards[0].concentration).toBe('5% w/w aqueous')
     expect(back.cards[1].fields.bp!.source).toBe('sds')
   })

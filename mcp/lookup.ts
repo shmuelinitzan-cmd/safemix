@@ -6,9 +6,23 @@
 import { cardFromLookup } from '../src/lib/cards.ts'
 import { isNotVerified } from '../src/lib/provenance.ts'
 import {
-  fetchCids, fetchRecord, ghsSignal, ghsStatements, parseRecord, PubChemNotFoundError, PubChemUnavailableError,
+  fetchCids,
+  fetchRecord,
+  ghsSignal,
+  ghsStatements,
+  parseRecord,
+  PubChemNotFoundError,
+  PubChemUnavailableError,
 } from '../src/lib/pubchem.ts'
-import { cellsFor, EMPTY_CELL, FOOTNOTES, ghsBesideNfpa, ghsInsteadOfNfpa, sourceRows, temperatureCell } from '../src/lib/table.ts'
+import {
+  cellsFor,
+  EMPTY_CELL,
+  FOOTNOTES,
+  ghsBesideNfpa,
+  ghsInsteadOfNfpa,
+  sourceRows,
+  temperatureCell,
+} from '../src/lib/table.ts'
 import { FIELD_LABELS, NO_DATA_LABEL, type ChemicalCard, type FieldKey } from '../src/types/card.ts'
 
 export interface Value {
@@ -42,12 +56,23 @@ export type LookupResult =
 
 // Output name for each card field, in card order.
 const OUTPUT_NAMES: Record<FieldKey, string> = {
-  name: 'name', formula: 'formula', mw: 'mw',
-  bp: 'boiling_point', mp: 'melting_point', density: 'density', vapor_pressure: 'vapour_pressure',
+  name: 'name',
+  formula: 'formula',
+  mw: 'mw',
+  bp: 'boiling_point',
+  mp: 'melting_point',
+  density: 'density',
+  vapor_pressure: 'vapour_pressure',
   waste_container: 'waste_container',
-  nfpa_fire: 'nfpa_fire', nfpa_health: 'nfpa_health', nfpa_reactivity: 'nfpa_reactivity', nfpa_special: 'nfpa_special',
+  nfpa_fire: 'nfpa_fire',
+  nfpa_health: 'nfpa_health',
+  nfpa_reactivity: 'nfpa_reactivity',
+  nfpa_special: 'nfpa_special',
   ghs: 'ghs',
-  exp_eyes: 'exposure_eyes', exp_skin: 'exposure_skin', exp_inhalation: 'exposure_inhalation', exp_ingestion: 'exposure_ingestion',
+  exp_eyes: 'exposure_eyes',
+  exp_skin: 'exposure_skin',
+  exp_inhalation: 'exposure_inhalation',
+  exp_ingestion: 'exposure_ingestion',
 }
 
 export const NOT_A_CARD_FIELD = 'Not a SafeMix card field'
@@ -55,19 +80,33 @@ export const NOT_A_CARD_FIELD = 'Not a SafeMix card field'
 // The table text for one field (the table joins BP and MP in one cell; here they are separate).
 function shownFor(card: ChemicalCard, key: FieldKey, cells: Record<string, string>): string {
   switch (key) {
-    case 'bp': case 'mp': return temperatureCell(card, key)
-    case 'vapor_pressure': return cells.vp
-    case 'waste_container': return cells.waste
-    case 'nfpa_fire': return cells.fire
-    case 'nfpa_health': return cells.health
-    case 'nfpa_reactivity': return cells.reactivity
-    case 'nfpa_special': return cells.special
-    case 'ghs': return ghsBesideNfpa(card) ?? ghsInsteadOfNfpa(card) ?? EMPTY_CELL
-    case 'exp_eyes': return cells.eyes
-    case 'exp_skin': return cells.skin
-    case 'exp_inhalation': return cells.inhalation
-    case 'exp_ingestion': return cells.ingestion
-    default: return cells[key]
+    case 'bp':
+    case 'mp':
+      return temperatureCell(card, key)
+    case 'vapor_pressure':
+      return cells.vp
+    case 'waste_container':
+      return cells.waste
+    case 'nfpa_fire':
+      return cells.fire
+    case 'nfpa_health':
+      return cells.health
+    case 'nfpa_reactivity':
+      return cells.reactivity
+    case 'nfpa_special':
+      return cells.special
+    case 'ghs':
+      return ghsBesideNfpa(card) ?? ghsInsteadOfNfpa(card) ?? EMPTY_CELL
+    case 'exp_eyes':
+      return cells.eyes
+    case 'exp_skin':
+      return cells.skin
+    case 'exp_inhalation':
+      return cells.inhalation
+    case 'exp_ingestion':
+      return cells.ingestion
+    default:
+      return cells[key]
   }
 }
 
@@ -95,7 +134,10 @@ export async function lookupChemical(name: string, date: string): Promise<Lookup
   const values: Record<string, Value> = {}
   for (const key of Object.keys(OUTPUT_NAMES) as FieldKey[]) {
     const f = card.fields[key]
-    if (!f) { values[OUTPUT_NAMES[key]] = { shown: NO_DATA_LABEL }; continue }
+    if (!f) {
+      values[OUTPUT_NAMES[key]] = { shown: NO_DATA_LABEL }
+      continue
+    }
     const row = rows.find((r) => r.field === FIELD_LABELS[key])
     values[OUTPUT_NAMES[key]] = {
       shown: shownFor(card, key, cells),
@@ -125,12 +167,18 @@ export async function lookupChemical(name: string, date: string): Promise<Lookup
       cid,
       url: `https://pubchem.ncbi.nlm.nih.gov/compound/${cid}`,
       matches: cids.length,
-      match_note: cids.length > 1
-        ? `PubChem returned ${cids.length} matches; this is the first, CID ${cid} (the app does the same).`
-        : null,
+      match_note:
+        cids.length > 1
+          ? `PubChem returned ${cids.length} matches; this is the first, CID ${cid} (the app does the same).`
+          : null,
     },
     cas: parsed.cas
-      ? { value: parsed.cas.value, source_url: parsed.cas.source_url, via: parsed.cas.upstream, retrieved_at: parsed.cas.retrieved_at }
+      ? {
+          value: parsed.cas.value,
+          source_url: parsed.cas.source_url,
+          via: parsed.cas.upstream,
+          retrieved_at: parsed.cas.retrieved_at,
+        }
       : null,
     values,
     not_card_fields: { flash_point: NOT_A_CARD_FIELD },

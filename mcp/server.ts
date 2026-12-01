@@ -14,14 +14,16 @@ export function createServer(date: () => string = today): McpServer {
     {
       title: 'Look up a chemical (SafeMix card values)',
       description:
-        'Looks up a chemical in PubChem with SafeMix\'s own code and returns the values a SafeMix card shows: ' +
+        "Looks up a chemical in PubChem with SafeMix's own code and returns the values a SafeMix card shows: " +
         'name, CID, CAS, formula, MW, boiling/melting point, density, vapour pressure, waste container, NFPA 704, ' +
         'GHS signal word and H-codes, and exposure by route. Every value has its source and the lookup date; ' +
         '"Not verified" is set exactly where the app shows it. Missing values read "No data from approved sources" ' +
         'and must not be filled in from elsewhere. Flash point is not a SafeMix card field. ' +
         'status is "found", "not_found" (PubChem has no such compound), "unavailable" (PubChem could not be reached; ' +
         'says nothing about the chemical) or "error".',
-      inputSchema: { name: z.string().trim().min(1).describe('Chemical name or CAS number, e.g. "acetone" or "67-64-1"') },
+      inputSchema: {
+        name: z.string().trim().min(1).describe('Chemical name or CAS number, e.g. "acetone" or "67-64-1"'),
+      },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     async ({ name }) => {
