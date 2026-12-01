@@ -97,6 +97,7 @@ Last updated: 2026-12-01
   - Finding 4: `src/lib/ghs.test.ts` keeps real and made-up data apart. The iodoform record there holds only iodoform's whole ECHA and NITE-CMC entries, word for word (a test checks them against `iodoform.json`); every other line is labelled MADE-UP and sits in a made-up test chemical.
   - Issues: #25 and #26 (medium findings 2 and 3), #27 (checklist of the low findings). #17: first half fixed here (screenshots still old).
   - 585 tests pass, 5 expected fail (unchanged). Lint and build pass.
+- **Claude Code hooks (2026-12-01).** Prettier formats each file Claude edits (PR #30, merged). New on branch `stop-test-hook`, not pushed: a Stop hook (`.claude/hooks/test-on-stop.sh`) runs `npm test` when Claude tries to finish and blocks it if tests fail. It skips the run when nothing changed since the last pass, and gives up after one fix attempt so it can't loop.
 
 ## Next steps (pilot phase)
 1. **Try SafeMix on more real experiments** (Nitzan's choice of experiments, before any LinkedIn post; the post waits until then).
