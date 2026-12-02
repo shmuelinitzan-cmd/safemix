@@ -128,6 +128,16 @@
     "upstream": "European Chemicals Agency (ECHA)",
     "note": "GHS hazard statements reported by at least half of the ECHA notifiers, or listed with no percentage."
    },
+   "ghs_other": {
+    "value": "H305, H320, H335, H361, H372, H373",
+    "source": "pubchem",
+    "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/180#section=GHS-Classification",
+    "retrieved_at": "2026-11-27",
+    "origin": "source",
+    "status": "pending",
+    "upstream": "NITE-CMC",
+    "note": "Hazard codes listed in other GHS entries of this PubChem record and not in the GHS hazards line, whatever share of notifiers reported them. By source: NITE-CMC: H305, H320, H335, H361, H372, H373."
+   },
    "exp_eyes": {
     "value": "Redness. Pain. Blurred vision.",
     "source": "pubchem",
@@ -301,6 +311,16 @@
     "status": "pending",
     "upstream": "European Chemicals Agency (ECHA)",
     "note": "GHS hazard statements reported by at least half of the ECHA notifiers, or listed with no percentage."
+   },
+   "ghs_other": {
+    "value": "H315, H319, H320, H335, H336, H340, H350, H360, H372, H373, H412",
+    "source": "pubchem",
+    "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/702#section=GHS-Classification",
+    "retrieved_at": "2026-11-27",
+    "origin": "source",
+    "status": "pending",
+    "upstream": "European Chemicals Agency (ECHA); NITE-CMC; Hazardous Chemical Information System (HCIS), Safe Work Australia; Hazardous Substances Data Bank (HSDB)",
+    "note": "Hazard codes listed in other GHS entries of this PubChem record and not in the GHS hazards line, whatever share of notifiers reported them. By source: European Chemicals Agency (ECHA): H315, H319, H412; NITE-CMC: H319, H320, H335, H336, H340, H350, H360, H372, H373; Hazardous Chemical Information System (HCIS), Safe Work Australia: H319; Hazardous Substances Data Bank (HSDB): H319."
    },
    "exp_eyes": {
     "value": "Redness. Pain. Burning sensation.",
@@ -477,6 +497,16 @@
     "upstream": "European Chemicals Agency (ECHA)",
     "note": "GHS hazard statements reported by at least half of the ECHA notifiers, or listed with no percentage."
    },
+   "ghs_other": {
+    "value": "H303, H312, H318, H334, H370, H371",
+    "source": "pubchem",
+    "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/176#section=GHS-Classification",
+    "retrieved_at": "2026-11-27",
+    "origin": "source",
+    "status": "pending",
+    "upstream": "NITE-CMC; Hazardous Substances Data Bank (HSDB)",
+    "note": "Hazard codes listed in other GHS entries of this PubChem record and not in the GHS hazards line, whatever share of notifiers reported them. By source: NITE-CMC: H303, H312, H318, H334, H370, H371; Hazardous Substances Data Bank (HSDB): H318."
+   },
    "exp_eyes": {
     "value": "Redness. Pain. Severe burns. Loss of vision.",
     "source": "pubchem",
@@ -649,6 +679,16 @@
     "status": "pending",
     "upstream": "European Chemicals Agency (ECHA)",
     "note": "GHS hazard statements reported by at least half of the ECHA notifiers, or listed with no percentage."
+   },
+   "ghs_other": {
+    "value": "H290, H318, H335, H370",
+    "source": "pubchem",
+    "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/14798#section=GHS-Classification",
+    "retrieved_at": "2026-11-27",
+    "origin": "source",
+    "status": "pending",
+    "upstream": "European Chemicals Agency (ECHA); NITE-CMC; Hazardous Chemical Information System (HCIS), Safe Work Australia",
+    "note": "Hazard codes listed in other GHS entries of this PubChem record and not in the GHS hazards line, whatever share of notifiers reported them. By source: European Chemicals Agency (ECHA): H290, H318; NITE-CMC: H318, H370; Hazardous Chemical Information System (HCIS), Safe Work Australia: H335."
    },
    "exp_eyes": {
     "value": "Redness. Pain. Blurred vision. Severe burns.",
@@ -825,6 +865,16 @@
     "status": "pending",
     "upstream": "European Chemicals Agency (ECHA)",
     "note": "GHS hazard statements reported by at least half of the ECHA notifiers, or listed with no percentage."
+   },
+   "ghs_other": {
+    "value": "H311, H313, H318, H330, H331, H335, H351, H361, H370, H372, H373, H400, H402, H412",
+    "source": "pubchem",
+    "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/784#section=GHS-Classification",
+    "retrieved_at": "2026-11-27",
+    "origin": "source",
+    "status": "pending",
+    "upstream": "NITE-CMC; Hazardous Chemical Information System (HCIS), Safe Work Australia; Hazardous Substances Data Bank (HSDB)",
+    "note": "Hazard codes listed in other GHS entries of this PubChem record and not in the GHS hazards line, whatever share of notifiers reported them. By source: NITE-CMC: H311, H313, H318, H330, H331, H351, H361, H370, H372, H373, H400; Hazardous Chemical Information System (HCIS), Safe Work Australia: H335; Hazardous Substances Data Bank (HSDB): H318, H335, H402, H412."
    },
    "exp_eyes": {
     "value": "Redness. Pain. Blurred vision. Corneal damage. Burns.",

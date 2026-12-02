@@ -1,7 +1,7 @@
-// Fills the `ghs` field of the demo cards from the saved PubChem records in
+// Fills the `ghs` and `ghs_other` fields of the demo cards from the saved PubChem records in
 // src/lib/__fixtures__/, through the app's own parser (parseRecord). Nothing is typed by hand.
-// Only `ghs` is written; every other value on the cards is left as it is.
-// The GHS value keeps the record's retrieval date and stays "pending" until Nitzan approves it.
+// Only these two are written; every other value on the cards is left as it is.
+// The GHS values keep the record's retrieval date and stays "pending" until Nitzan approves it.
 // Usage: node scripts/add-demo-ghs.ts
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseRecord } from '../src/lib/pubchem.ts'
@@ -20,14 +20,15 @@ for (const card of cards) {
   const record = JSON.parse(readFileSync(`src/lib/__fixtures__/${name}.json`, 'utf8')).Record
   if (record.RecordNumber !== card.pubchem_cid)
     throw new Error(`${name}: CID ${record.RecordNumber} is not the card's ${card.pubchem_cid}`)
-  const ghs = parseRecord(record, retrieved).fields.ghs
+  const parsed = parseRecord(record, retrieved).fields
   const fields: ChemicalCard['fields'] = {}
   for (const k of FIELD_KEYS) {
-    const f = k === 'ghs' ? ghs : card.fields[k]
+    const f = k === 'ghs' || k === 'ghs_other' ? parsed[k] : card.fields[k]
     if (f) fields[k] = f
   }
   card.fields = fields
-  console.log(`${card.fields.name?.value}: ${ghs ? ghs.value : '(no GHS statements in the record)'}`)
+  console.log(`${card.fields.name?.value}: ${parsed.ghs ? parsed.ghs.value : '(no GHS statements in the record)'}`)
+  console.log(`  other listings: ${parsed.ghs_other ? parsed.ghs_other.value : '(none)'}`)
 }
 
 writeFileSync(path, JSON.stringify(cards, null, 1) + '\n')

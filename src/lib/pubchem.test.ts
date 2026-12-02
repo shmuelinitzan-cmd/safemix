@@ -52,7 +52,12 @@ describe('every field comes from its own heading', () => {
             named('Inhalation Exposure', 'fake inhalation'),
             named('Ingestion Exposure', 'fake ingestion'),
           ),
-          ghs(statement('H319')),
+          // two GHS entries: the first gives the summary, the second the other listings
+          section(
+            'GHS Classification',
+            named('GHS Hazard Statements', statement('H319')),
+            named('GHS Hazard Statements', statement('H350')),
+          ),
           section('CAS', swm('0-00-0')),
         ],
       },
@@ -74,6 +79,7 @@ describe('every field comes from its own heading', () => {
     ['nfpa_reactivity', '3'],
     ['nfpa_special', 'XX'],
     ['ghs', 'Warning: H319: fake H319'],
+    ['ghs_other', 'H350'],
     ['exp_eyes', 'fake eyes'],
     ['exp_skin', 'fake skin'],
     ['exp_inhalation', 'fake inhalation'],

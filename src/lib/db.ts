@@ -39,27 +39,28 @@ async function markStoredDemoCards(target: SafeMixDB, cards: ChemicalCard[]) {
         c.not_verified = demo.not_verified
       })
   }
-  await addStoredDemoGhs(target, cards)
+  await addStoredDemoField(target, cards, 'ghs', 'demo_ghs_added')
+  await addStoredDemoField(target, cards, 'ghs_other', 'demo_ghs_other_added')
 }
 
 // The demo cards had no GHS hazards before 2026-12-01. Browsers that loaded them earlier get the
 // GHS line added, once: only to a stored demo card that has none, as "pending" (to be approved
 // on the card), with nothing else changed. Done once, so a GHS line the user removes later stays
 // removed. Deleted cards are not brought back.
-const DEMO_GHS_KEY = 'demo_ghs_added'
-async function addStoredDemoGhs(target: SafeMixDB, cards: ChemicalCard[]) {
-  if (await target.meta.get(DEMO_GHS_KEY)) return
+// The "Other GHS listings" line (2026-12-02) is added the same way, once, with its own key.
+async function addStoredDemoField(target: SafeMixDB, cards: ChemicalCard[], key: 'ghs' | 'ghs_other', metaKey: string) {
+  if (await target.meta.get(metaKey)) return
   for (const demo of cards) {
-    const ghs = demo.fields.ghs
-    if (!ghs) continue
+    const value = demo.fields[key]
+    if (!value) continue
     await target.cards
       .where('id')
       .equals(demo.id)
       .modify((c) => {
-        if (!c.fields.ghs) c.fields.ghs = { ...ghs, status: 'pending' }
+        if (!c.fields[key]) c.fields[key] = { ...value, status: 'pending' }
       })
   }
-  await target.meta.put({ key: DEMO_GHS_KEY, value: new Date().toISOString() })
+  await target.meta.put({ key: metaKey, value: new Date().toISOString() })
 }
 
 export { SafeMixDB }

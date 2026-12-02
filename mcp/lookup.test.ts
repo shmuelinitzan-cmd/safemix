@@ -117,6 +117,19 @@ describe('found: the tool shows what the app shows', () => {
     expect(ghs.h_codes!.length).toBeGreaterThan(0)
   })
 
+  it('ethanol: the GHS summary alone, and the other GHS listings as their own value, in full', async () => {
+    serve(fixture('ethanol'))
+    const r = found(await lookupChemical('ethanol', DATE))
+    expect(r.values.ghs.shown).toBe('GHS Danger: H225: Highly Flammable liquid and vapor')
+    expect(r.values.ghs_other_listings).toMatchObject({
+      shown:
+        'Other GHS listings in PubChem add: H315, H319, H320, H335, H336, H340, H350, H360, H372, H373, H412. Check the full SDS.',
+      stored_value: 'H315, H319, H320, H335, H336, H340, H350, H360, H372, H373, H412',
+      not_verified: false,
+      retrieved_at: DATE,
+    })
+  })
+
   it('flash point is listed as not a card field and never given a value', async () => {
     serve(fixture('acetone'))
     const r = found(await lookupChemical('acetone', DATE))

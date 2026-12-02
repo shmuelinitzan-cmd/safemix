@@ -9,7 +9,7 @@ import StructureImage from '../components/StructureImage.tsx'
 const BLOCKS: { title: string; keys: FieldKey[] }[] = [
   { title: 'Identity and properties', keys: ['name', 'formula', 'mw', 'bp', 'mp', 'density', 'vapor_pressure'] },
   { title: 'Waste container', keys: ['waste_container'] },
-  { title: 'NFPA 704', keys: ['nfpa_fire', 'nfpa_health', 'nfpa_reactivity', 'nfpa_special', 'ghs'] },
+  { title: 'NFPA 704', keys: ['nfpa_fire', 'nfpa_health', 'nfpa_reactivity', 'nfpa_special', 'ghs', 'ghs_other'] },
   { title: 'Exposure hazards by route', keys: ['exp_eyes', 'exp_skin', 'exp_inhalation', 'exp_ingestion'] },
 ]
 
@@ -113,16 +113,19 @@ export default function CardScreen({ card: initial, saved, onSave, onDelete, onB
                 <NfpaDiamond card={card} />
               </div>
             )}
-            {b.keys.map((k) => (
-              <FieldRow
-                key={k}
-                k={k}
-                field={card.fields[k]}
-                onEdit={edit(k)}
-                notVerified={isNotVerified(card, k)}
-                reference={documentedReference(card, k)}
-              />
-            ))}
+            {/* no other GHS listing adds a code: no row (an empty row would read as missing data) */}
+            {b.keys
+              .filter((k) => k !== 'ghs_other' || card.fields.ghs_other)
+              .map((k) => (
+                <FieldRow
+                  key={k}
+                  k={k}
+                  field={card.fields[k]}
+                  onEdit={edit(k)}
+                  notVerified={isNotVerified(card, k)}
+                  reference={documentedReference(card, k)}
+                />
+              ))}
           </section>
         ))}
       </div>

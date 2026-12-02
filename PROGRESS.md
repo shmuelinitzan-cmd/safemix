@@ -1,6 +1,6 @@
 # SafeMix – Progress
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 **Current phase:** piloting SafeMix on real lab experiments.
 
@@ -97,7 +97,13 @@ Last updated: 2026-12-01
   - Finding 4: `src/lib/ghs.test.ts` keeps real and made-up data apart. The iodoform record there holds only iodoform's whole ECHA and NITE-CMC entries, word for word (a test checks them against `iodoform.json`); every other line is labelled MADE-UP and sits in a made-up test chemical.
   - Issues: #25 and #26 (medium findings 2 and 3), #27 (checklist of the low findings). #17: first half fixed here (screenshots still old).
   - 585 tests pass, 5 expected fail (unchanged). Lint and build pass.
-- **Claude Code hooks (2026-12-01).** Prettier formats each file Claude edits (PR #30, merged). New on branch `stop-test-hook`, not pushed: a Stop hook (`.claude/hooks/test-on-stop.sh`) runs `npm test` when Claude tries to finish and blocks it if tests fail. It skips the run when nothing changed since the last pass, and gives up after one fix attempt so it can't loop.
+- **Claude Code hooks (2026-12-01).** Prettier formats each file Claude edits (PR #30, merged). A Stop hook (`.claude/hooks/test-on-stop.sh`) runs `npm test` when Claude tries to finish and blocks it if tests fail. It skips the run when nothing changed since the last pass, and gives up after one fix attempt so it can't loop (PR #31, merged).
+- **Ethanol data audit and "Other GHS listings" (2026-12-02, branch `other-ghs-listings`, not pushed).**
+  - The data-auditor checked the ethanol demo card (read-only): every hazard value is sourced from the saved PubChem record; nothing needs "Not verified". The card showed only H225, while other GHS entries in the same record list more codes (e.g. NITE-CMC: H350, H360, H372), and the card did not say so.
+  - New card field "Other GHS listings": the hazard codes that other GHS entries of the record list and the GHS summary does not show (rule in SPEC). Codes only, from the record, never added by hand; the note names which source listed which code. On the card (no row when there are none), in the orange GHS cell of the experiment table and PDF (second line), in the CSV (own column) and in the MCP tool. Never shortened: it wraps (tests check card, table, CSV and PDF, including a made-up 60-code line).
+  - Demo cards filled by `scripts/add-demo-ghs.ts` from the saved records (e.g. ethanol: H315, H319, H320, H335, H336, H340, H350, H360, H372, H373, H412), "pending". Browsers that saved the demo cards earlier get the line once, as "pending" (`src/lib/db.ts`).
+  - Issue #13 stays open: the summary still reads one entry.
+  - 614 tests pass, 5 expected fail (unchanged). Lint and build pass. Not checked in a browser.
 
 ## Next steps (pilot phase)
 1. **Try SafeMix on more real experiments** (Nitzan's choice of experiments, before any LinkedIn post; the post waits until then).
@@ -116,6 +122,7 @@ Last updated: 2026-12-01
 ## Known issues
 - **Peroxide mark is tied to the stored card ID** (left as is for now, Nitzan's decision 2026-11-26). It's added to the demo card, or any stored card with ID `cas-7722-84-1`. If that card is deleted and hydrogen peroxide is looked up again, the new card has no "Concentration not verified" mark. Replacing it from an older backup removes the mark until the app reloads.
 - Cards saved before 2026-11-26 keep their old GHS note.
+- Cards looked up and saved before 2026-12-02 (other than the demo cards) have no "Other GHS listings" line; looking the chemical up again adds it.
 - The CSV, the on-screen experiment table and the library list don't name the source of PubChem values; the card and the PDF sources pages do.
 - Very narrow phones (320 px): on some cards with a structure picture (ethanol, acetic acid), the picture makes the page 16 px too wide (`StructureImage`). Not seen at 390 px.
 - Phone screens, minor: the search boxes' placeholder text is cut off.

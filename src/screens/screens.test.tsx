@@ -208,3 +208,50 @@ describe('experiment screen', () => {
     expect(gone).toContain('1 chemical is no longer in the library')
   })
 })
+
+// The "Other GHS listings" line is never cut off: the serious codes (H350, H360, H372) are at
+// its end. It wraps instead: no class anywhere on these screens may shorten text.
+describe('other GHS listings: shown in full, wrapping', () => {
+  const ethanol = cards.find((c) => c.id === 'cas-64-17-5')!
+  const SENTENCE =
+    'Other GHS listings in PubChem add: H315, H319, H320, H335, H336, H340, H350, H360, H372, H373, H412. Check the full SDS.'
+  const CUTS = /\b(?:truncate|line-clamp-\d+|text-ellipsis|text-clip|overflow-hidden|overflow-x-hidden)\b/
+
+  it('card: a row with the whole line, its sources named, and nothing that cuts text', () => {
+    const html = renderToStaticMarkup(
+      <CardScreen card={ethanol} saved onSave={noop} onDelete={noop} onBack={() => {}} />,
+    )
+    expect(html).toContain('>Other GHS listings</div>')
+    expect(html).toMatch(
+      new RegExp(`<span class="\\[overflow-wrap:anywhere\\]">${SENTENCE.replace(/[.()]/g, '\\$&')}</span>`),
+    )
+    expect(html).toContain('NITE-CMC: H319, H320, H335, H336, H340, H350, H360, H372, H373')
+    expect(html).not.toMatch(CUTS)
+  })
+
+  it('card: no row when the card has no other listings', () => {
+    const { ghs_other: _o, ...fields } = ethanol.fields
+    const html = renderToStaticMarkup(
+      <CardScreen card={{ ...ethanol, fields }} saved onSave={noop} onDelete={noop} onBack={() => {}} />,
+    )
+    expect(html).not.toContain('Other GHS listings')
+  })
+
+  it('experiment table: the GHS cell holds the whole line and wraps', () => {
+    const exp: Experiment = {
+      id: 'exp-2',
+      name: 'Ethanol',
+      card_ids: [ethanol.id],
+      created_at: '2026-12-02',
+      updated_at: '2026-12-02',
+    }
+    const html = renderToStaticMarkup(
+      <ExperimentScreen experiment={exp} saved library={cards} onSave={noop} onDelete={noop} onBack={() => {}} />,
+    )
+    const cell = /<td colSpan="4" class="([^"]*)">([^<]*)<\/td>/.exec(html)!
+    expect(cell[1]).toContain('whitespace-pre-line')
+    expect(cell[1]).toContain('[overflow-wrap:anywhere]')
+    expect(cell[2]).toBe(`GHS Danger: H225: Highly Flammable liquid and vapor\n${SENTENCE}`)
+    expect(html.match(/<tbody>[\s\S]*<\/tbody>/)![0]).not.toMatch(CUTS)
+  })
+})
