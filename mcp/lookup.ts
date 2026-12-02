@@ -18,8 +18,8 @@ import {
   cellsFor,
   EMPTY_CELL,
   FOOTNOTES,
-  ghsBesideNfpa,
-  ghsInsteadOfNfpa,
+  ghsSummaryText,
+  otherGhsText,
   sourceRows,
   temperatureCell,
 } from '../src/lib/table.ts'
@@ -69,6 +69,7 @@ const OUTPUT_NAMES: Record<FieldKey, string> = {
   nfpa_reactivity: 'nfpa_reactivity',
   nfpa_special: 'nfpa_special',
   ghs: 'ghs',
+  ghs_other: 'ghs_other_listings',
   exp_eyes: 'exposure_eyes',
   exp_skin: 'exposure_skin',
   exp_inhalation: 'exposure_inhalation',
@@ -76,6 +77,7 @@ const OUTPUT_NAMES: Record<FieldKey, string> = {
 }
 
 export const NOT_A_CARD_FIELD = 'Not a SafeMix card field'
+export const NO_OTHER_GHS_CODES = 'No other GHS entry in the record adds a hazard code'
 
 // The table text for one field (the table joins BP and MP in one cell; here they are separate).
 function shownFor(card: ChemicalCard, key: FieldKey, cells: Record<string, string>): string {
@@ -96,7 +98,9 @@ function shownFor(card: ChemicalCard, key: FieldKey, cells: Record<string, strin
     case 'nfpa_special':
       return cells.special
     case 'ghs':
-      return ghsBesideNfpa(card) ?? ghsInsteadOfNfpa(card) ?? EMPTY_CELL
+      return ghsSummaryText(card) ?? EMPTY_CELL
+    case 'ghs_other':
+      return otherGhsText(card) ?? EMPTY_CELL
     case 'exp_eyes':
       return cells.eyes
     case 'exp_skin':
@@ -135,7 +139,10 @@ export async function lookupChemical(name: string, date: string): Promise<Lookup
   for (const key of Object.keys(OUTPUT_NAMES) as FieldKey[]) {
     const f = card.fields[key]
     if (!f) {
-      values[OUTPUT_NAMES[key]] = { shown: NO_DATA_LABEL }
+      // no other GHS entry adds a code: that is not missing data
+      values[OUTPUT_NAMES[key]] = {
+        shown: key === 'ghs_other' && card.fields.ghs ? NO_OTHER_GHS_CODES : NO_DATA_LABEL,
+      }
       continue
     }
     const row = rows.find((r) => r.field === FIELD_LABELS[key])

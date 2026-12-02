@@ -58,6 +58,7 @@ describe('short source names', () => {
     expect(shortSource('Some Other Source')).toBe('Some Other Source'))
   it('every source in the demo cards gets a short name', () => {
     const names = new Set(cards.flatMap((c) => Object.values(c.fields).map((f) => f!.upstream)).filter(Boolean))
-    for (const n of names) expect(shortSource(n)!.length).toBeLessThanOrEqual(8)
+    // several sources (other GHS listings) are shortened one by one
+    for (const n of names) for (const part of shortSource(n)!.split(', ')) expect(part.length).toBeLessThanOrEqual(8)
   })
 })

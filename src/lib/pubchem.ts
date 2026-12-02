@@ -258,16 +258,20 @@ function readGhsLine(line: string): GhsStatement | undefined {
 
 // `notHazard` holds the entry's lines that say it is not classified; `hasCodes` tells whether
 // any line of the entry mentions a hazard code, kept or not.
+const ghsEntries = (record: Json): Json[] =>
+  (findSection(record.Section, 'GHS Classification')?.Information ?? []).filter(
+    (i: Json) => i.Name === 'GHS Hazard Statements',
+  )
+const entryLines = (info: Json): string[] => info.Value?.StringWithMarkup?.map((x: Json) => x.String as string) ?? []
+
 export function ghsStatements(
   record: Json,
 ): { info: Json; statements: GhsStatement[]; notHazard: string[]; hasCodes: boolean } | undefined {
-  const infos: Json[] = (findSection(record.Section, 'GHS Classification')?.Information ?? []).filter(
-    (i: Json) => i.Name === 'GHS Hazard Statements',
-  )
+  const infos = ghsEntries(record)
   if (!infos.length) return
   const isEcha = (i: Json) => sourceName(record, i) === ECHA_NAME
   const info = infos.find(isEcha) ?? infos[0]
-  const lines: string[] = info.Value?.StringWithMarkup?.map((x: Json) => x.String as string) ?? []
+  const lines = entryLines(info)
   const statements = lines
     .filter((l) => !isNotAHazard(l))
     .map(readGhsLine)
@@ -318,6 +322,57 @@ function ghsSummary(record: Json, cid: number, date: string): Field | undefined 
   return f
 }
 
+// OTHER GHS LISTINGS RULE (fixed, documented in SPEC):
+//  The GHS summary above reads one entry. Every other "GHS Hazard Statements" entry of the
+//  record is scanned for hazard codes (H... and EUH..., combined codes split into single codes).
+//  A code counts when it is not among the codes of the summary's kept statements, whatever
+//  share of notifiers reported it. Codes the summary's own entry lists under half are not
+//  counted from that entry (the 50% rule stays), only when another entry lists them.
+//  The value is the codes only, sorted; the note names which source listed which code.
+const ANY_CODE = /(?<![A-Za-z0-9])(?:EUH|H)\d{3}[A-Za-z]*/g
+const codeOrder = (c: string) => [c.startsWith('EUH') ? 1 : 0, Number(c.replace(/\D/g, '')), c] as const
+export function sortCodes(codes: Iterable<string>): string[] {
+  return [...codes].sort((a, b) => {
+    const [x, y] = [codeOrder(a), codeOrder(b)]
+    return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2])
+  })
+}
+export function otherGhsCodes(record: Json): { codes: string[]; bySource: Map<string, Set<string>> } | undefined {
+  const g = ghsStatements(record)
+  if (!g) return
+  const shown = new Set(g.statements.flatMap((s) => s.codes))
+  const bySource = new Map<string, Set<string>>()
+  const all = new Set<string>()
+  for (const info of ghsEntries(record)) {
+    if (info === g.info) continue
+    const name = sourceName(record, info) ?? 'a source PubChem does not name'
+    for (const line of entryLines(info))
+      for (const code of line.match(ANY_CODE) ?? []) {
+        if (shown.has(code)) continue
+        all.add(code)
+        bySource.set(name, (bySource.get(name) ?? new Set()).add(code))
+      }
+  }
+  return all.size ? { codes: sortCodes(all), bySource } : undefined
+}
+
+function ghsOther(record: Json, cid: number, date: string): Field | undefined {
+  const o = otherGhsCodes(record)
+  if (!o) return
+  const sources = [...o.bySource.keys()]
+  const listed = [...o.bySource].map(([name, codes]) => `${name}: ${sortCodes(codes).join(', ')}`).join('; ')
+  return {
+    value: o.codes.join(', '),
+    source: 'pubchem',
+    source_url: `https://pubchem.ncbi.nlm.nih.gov/compound/${cid}#section=${anchor('GHS Classification')}`,
+    retrieved_at: date,
+    origin: 'source',
+    status: 'pending',
+    upstream: sources.join('; '),
+    note: `Hazard codes listed in other GHS entries of this PubChem record and not in the GHS hazards line, whatever share of notifiers reported them. By source: ${listed}.`,
+  }
+}
+
 export interface PubChemResult {
   cid: number
   title: string
@@ -350,6 +405,7 @@ export function parseRecord(record: Json, date: string): PubChemResult {
     nfpa_reactivity: nfpa(record, cid, 'NFPA Instability Rating', date, true),
     nfpa_special: nfpa(record, cid, 'NFPA Specific Notice', date, false),
     ghs: ghsSummary(record, cid, date),
+    ghs_other: ghsOther(record, cid, date),
     exp_eyes: symptoms(record, cid, 'Eye Exposure', date) ?? ghsRoute(record, cid, 'exp_eyes', date),
     exp_skin: symptoms(record, cid, 'Skin Exposure', date) ?? ghsRoute(record, cid, 'exp_skin', date),
     exp_inhalation: symptoms(record, cid, 'Inhalation Exposure', date) ?? ghsRoute(record, cid, 'exp_inhalation', date),

@@ -76,6 +76,15 @@ function backing(record: any, key: FieldKey | 'cas', field: Field): any[] {
         }),
     )
   }
+  // Other GHS listings: each code, as a whole code, in some GHS entry of the record.
+  if (key === 'ghs_other') {
+    const ghsEntries = entries(record, 'GHS Classification').filter((i) => i.Name === 'GHS Hazard Statements')
+    const holders = field.value.split(', ').map((code) => {
+      const whole = new RegExp(`(?<![A-Za-z0-9])${code}(?![0-9A-Za-z])`)
+      return ghsEntries.filter((i) => lines(i).some((l) => whole.test(l)))
+    })
+    return holders.every((h) => h.length) ? [...new Set(holders.flat())] : []
+  }
   if (SYMPTOMS[key as FieldKey]) {
     return entries(record, 'Signs and Symptoms').filter(
       (i) => i.Name === SYMPTOMS[key as FieldKey] && entryText(i).trim() === field.value,
@@ -139,10 +148,12 @@ describe.each(NAMES)('%s (real PubChem record)', (name) => {
     for (const [key, field] of fromPubChem) {
       const found = backing(record, key, field)
       expect(found.length, `${key}: "${field.value}" not found in the record`).toBeGreaterThan(0)
-      expect(
-        found.map((i) => sourceOf(record, i)),
-        key,
-      ).toContain(field.upstream)
+      // the other GHS listings name several sources, joined by "; "
+      for (const upstream of key === 'ghs_other' ? field.upstream!.split('; ') : [field.upstream])
+        expect(
+          found.map((i) => sourceOf(record, i)),
+          key,
+        ).toContain(upstream)
       if (field.condition) expect(field.value).toContain(field.condition)
     }
   })

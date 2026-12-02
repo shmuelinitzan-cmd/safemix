@@ -77,7 +77,8 @@ export default function ExperimentTable({ cards, onMove, onRemove }: Props) {
               const ghs = ghsInsteadOfNfpa(card)
               const below = ghsBesideNfpa(card) // a second line under the NFPA columns
               const rows = below ? 2 : undefined
-              const ghsCell = `${LINES} bg-orange-50 px-2 py-1 text-[11px] text-orange-950`
+              // wraps, never cut: the other-listings line (with H350, H360 ...) goes on its own line
+              const ghsCell = `whitespace-pre-line [overflow-wrap:anywhere] ${LINES} bg-orange-50 px-2 py-1 text-[11px] text-orange-950`
               return (
                 <Fragment key={card.id}>
                   <tr className="align-top">

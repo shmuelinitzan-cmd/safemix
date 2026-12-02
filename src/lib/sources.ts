@@ -6,11 +6,18 @@ const KNOWN: Record<string, string> = {
   'CAMEO Chemicals': 'CAMEO',
   PubChem: 'PubChem',
   'PubChem record title': 'PubChem',
+  'Hazardous Chemical Information System (HCIS), Safe Work Australia': 'HCIS',
 }
 
 export function shortSource(upstream: string | undefined): string | undefined {
   if (!upstream) return undefined
   if (KNOWN[upstream]) return KNOWN[upstream]
+  // several sources ("A (X); B (Y)", e.g. the other GHS listings): shorten each one
+  if (upstream.includes('; '))
+    return upstream
+      .split('; ')
+      .map((s) => shortSource(s))
+      .join(', ')
   const acronym = /\(([A-Z][A-Za-z-]{1,9})\)\s*$/.exec(upstream)?.[1]
   if (acronym) return acronym.replace(/^ICSCs$/, 'ICSC')
   return upstream // unknown: show it whole rather than guess an abbreviation

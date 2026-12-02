@@ -2,7 +2,7 @@
 //   name | formula | MW | BP/MP | density | vapour pressure | waste container |
 //   NFPA (fire, health, reactivity, special) | exposure (eyes, skin, inhalation, ingestion)
 // One function builds the cell text, and the screen, the CSV and the PDF all use it.
-import type { ChemicalCard, FieldKey } from '../types/card.ts'
+import type { ChemicalCard, Field, FieldKey } from '../types/card.ts'
 import { FIELD_LABELS, GHS_NOT_CLASSIFIED } from '../types/card.ts'
 import { densityForCard, temperatureForCard, vapourPressureForCard, type CardValue } from './units.ts'
 import { shortSource } from './sources.ts'
@@ -74,12 +74,33 @@ export function temperatureCell(card: ChemicalCard, key: FieldKey): string {
   return f ? withConverted(card, key, temperatureForCard(f.value)) : EMPTY_CELL
 }
 
+// The "Other GHS listings" line as people read it. The stored value is the codes only.
+// It is never shortened anywhere: the serious codes (H350, H360, H372 ...) sort to the end.
+export function otherGhsSentence(f: Field): string {
+  return f.source === 'pubchem'
+    ? `Other GHS listings in PubChem add: ${f.value}. Check the full SDS.`
+    : `Other GHS listings: ${f.value}`
+}
+export function otherGhsText(card: ChemicalCard): string | undefined {
+  const f = card.fields.ghs_other
+  return f ? plain(card, 'ghs_other', otherGhsSentence(f)) : undefined
+}
+// The GHS summary alone (CSV "GHS hazards" column, MCP tool).
+export function ghsSummaryText(card: ChemicalCard): string | undefined {
+  return card.fields.ghs ? ghsText(card) : undefined
+}
+// The orange GHS cell: the summary, then the other-listings line on its own line.
+function ghsCellText(card: ChemicalCard): string | undefined {
+  const lines = [ghsSummaryText(card), otherGhsText(card)].filter(Boolean)
+  return lines.length ? lines.join('\n') : undefined
+}
+
 // When a card has no NFPA rating at all but has GHS statements, the four NFPA columns are
 // merged into one cell that shows the GHS statements. Returns that text, or undefined.
 export function ghsInsteadOfNfpa(card: ChemicalCard): string | undefined {
   const f = card.fields
-  if (f.nfpa_fire || f.nfpa_health || f.nfpa_reactivity || f.nfpa_special || !f.ghs) return undefined
-  return ghsText(card)
+  if (f.nfpa_fire || f.nfpa_health || f.nfpa_reactivity || f.nfpa_special) return undefined
+  return ghsCellText(card)
 }
 // "Not classified" names its source in the cell, so it is never read as an unsourced all-clear.
 function ghsText(card: ChemicalCard): string {
@@ -92,8 +113,8 @@ export const NFPA_IDS = ['fire', 'health', 'reactivity', 'special']
 // When a card has NFPA data, the GHS cell is shown WITH it, on a second line under the NFPA
 // columns. NFPA numbers do not carry hazards such as cancer, so the table must keep both.
 export function ghsBesideNfpa(card: ChemicalCard): string | undefined {
-  if (!card.fields.ghs || ghsInsteadOfNfpa(card)) return undefined
-  return ghsText(card)
+  if (ghsInsteadOfNfpa(card)) return undefined
+  return ghsCellText(card)
 }
 
 export function cellsFor(card: ChemicalCard): Record<string, string> {
@@ -136,13 +157,19 @@ const csvCell = (s: string) => (/[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"
 
 // Empty cells stay empty in the CSV (not "–"), so a spreadsheet sees a real blank.
 export function toCsv(cards: ChemicalCard[]): string {
-  const header = [...COLUMNS.map((c) => (c.group ? `${c.group}: ${c.label}` : c.label)), 'GHS hazards']
+  const header = [
+    ...COLUMNS.map((c) => (c.group ? `${c.group}: ${c.label}` : c.label)),
+    'GHS hazards',
+    FIELD_LABELS.ghs_other,
+  ]
   const rows = cards.map((card) => {
     const cells = cellsFor(card)
-    const ghs = ghsInsteadOfNfpa(card) ?? ghsBesideNfpa(card) // every GHS summary has a cell
-    return [...COLUMNS.map((c) => (cells[c.id] === EMPTY_CELL ? '' : cells[c.id].replace(/\n/g, '; '))), ghs ?? ''].map(
-      csvCell,
-    )
+    // every GHS summary and every other-listings line has its own cell, in full
+    return [
+      ...COLUMNS.map((c) => (cells[c.id] === EMPTY_CELL ? '' : cells[c.id].replace(/\n/g, '; '))),
+      ghsSummaryText(card) ?? '',
+      otherGhsText(card) ?? '',
+    ].map(csvCell)
   })
   // BOM so Excel reads the degree signs correctly.
   return '\ufeff' + [header.map(csvCell), ...rows].map((r) => r.join(',')).join('\r\n') + '\r\n'
@@ -181,6 +208,7 @@ const FIELD_ORDER: FieldKey[] = [
   'nfpa_reactivity',
   'nfpa_special',
   'ghs',
+  'ghs_other',
   'exp_eyes',
   'exp_skin',
   'exp_inhalation',

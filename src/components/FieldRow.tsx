@@ -5,6 +5,7 @@ import { densityForCard, temperatureForCard, vapourPressureForCard, type CardVal
 import { shortSource } from '../lib/sources.ts'
 import type { SdsCitation } from '../lib/cards.ts'
 import { NOT_VERIFIED } from '../lib/provenance.ts'
+import { otherGhsSentence } from '../lib/table.ts'
 
 // The last SDS citation typed in, offered again for the next value (most values on a card
 // come from the same SDS). Kept only while the page is open.
@@ -25,6 +26,7 @@ function display(key: FieldKey, f: Field): CardValue {
   if (key === 'vapor_pressure') return vapourPressureForCard(f.value)
   if (key === 'bp' || key === 'mp') return temperatureForCard(f.value)
   if (key === 'density') return densityForCard(f.value)
+  if (key === 'ghs_other') return { shown: otherGhsSentence(f) }
   return { shown: f.value }
 }
 
@@ -171,7 +173,7 @@ export default function FieldRow({ k, field, notVerified, reference, onEdit }: P
         ) : (
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             {field ? (
-              <span>
+              <span className="[overflow-wrap:anywhere]">
                 {field.quantity === 'relative_density' && <span className="text-slate-500">relative density </span>}
                 {conv ?? disp!.shown}
                 {field.unit && k === 'mw' ? ` ${field.unit}` : ''}

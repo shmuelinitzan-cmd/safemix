@@ -64,6 +64,43 @@ describe('GHS line on demo cards stored before 2026-12-01', () => {
   })
 })
 
+describe('"Other GHS listings" line on demo cards stored before 2026-12-02', () => {
+  const cards = demo as unknown as ChemicalCard[]
+  const withoutOther = (c: ChemicalCard): ChemicalCard => {
+    const { ghs_other: _other, ...fields } = c.fields
+    return { ...c, fields }
+  }
+  // A browser that already got the GHS line (2026-12-01) but not the other-listings line.
+  async function oldBrowser(name: string, stored = cards.map(withoutOther)) {
+    const d = new SafeMixDB(name)
+    await d.cards.bulkPut(stored)
+    await d.meta.put({ key: 'demo_seeded', value: '2026-11-20T00:00:00.000Z' })
+    await d.meta.put({ key: 'demo_ghs_added', value: '2026-12-01T00:00:00.000Z' })
+    return d
+  }
+  it('adds the line, pending, and changes nothing else', async () => {
+    const d = await oldBrowser('test-ghs-other-add')
+    await seedDemo(d)
+    for (const c of cards) {
+      const stored = (await d.cards.get(c.id))!
+      expect(stored.fields.ghs_other).toEqual(c.fields.ghs_other && { ...c.fields.ghs_other, status: 'pending' })
+      expect(withoutOther(stored)).toEqual(withoutOther(c))
+    }
+  })
+  it('adds it only once: a line removed later stays removed', async () => {
+    const d = await oldBrowser('test-ghs-other-once')
+    await seedDemo(d)
+    await d.cards.update(cards[0].id, withoutOther((await d.cards.get(cards[0].id))!))
+    await seedDemo(d)
+    expect((await d.cards.get(cards[0].id))!.fields.ghs_other).toBeUndefined()
+  })
+  it('does not bring back a deleted card', async () => {
+    const d = await oldBrowser('test-ghs-other-deleted', cards.slice(1).map(withoutOther))
+    await seedDemo(d)
+    expect(await d.cards.get(cards[0].id)).toBeUndefined()
+  })
+})
+
 describe('"not verified" mark', () => {
   const cards = demo as unknown as ChemicalCard[]
   const peroxide = cards.find((c) => c.cas?.value === '7722-84-1')!

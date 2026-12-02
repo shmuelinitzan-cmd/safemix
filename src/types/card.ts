@@ -57,6 +57,8 @@ export const FIELD_KEYS = [
   'nfpa_special',
   // GHS hazard statements; shown in the NFPA columns only when there is no NFPA rating.
   'ghs',
+  // Hazard codes that only OTHER GHS entries of the PubChem record list (not in `ghs`).
+  'ghs_other',
   'exp_eyes',
   'exp_skin',
   'exp_inhalation',
@@ -78,6 +80,7 @@ export const FIELD_LABELS: Record<FieldKey, string> = {
   nfpa_reactivity: 'NFPA 704 Reactivity',
   nfpa_special: 'NFPA 704 Special',
   ghs: 'GHS hazards',
+  ghs_other: 'Other GHS listings',
   exp_eyes: 'Exposure: eyes',
   exp_skin: 'Exposure: skin',
   exp_inhalation: 'Exposure: inhalation',
