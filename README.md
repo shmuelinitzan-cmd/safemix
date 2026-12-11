@@ -73,6 +73,7 @@ I used SafeMix to rebuild the chemical table for a real organic chemistry lab: i
 - **PDF export:** jsPDF and jspdf-autotable.
 - **Tests:** 163 Vitest tests covering data parsing, unit handling, the GHS rule, waste rules, import validation and exports.
 - **Hosting:** GitHub Pages, deployed by GitHub Actions.
+- **Code review:** a pull request can be reviewed by commenting `@claude review this` on it. The review runs only when asked.
 - **Built with:** AI-assisted development (Claude Code), following the written specification in [SPEC.md](SPEC.md).
 
 ### Run it locally
